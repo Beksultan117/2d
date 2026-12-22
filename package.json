@@ -1,0 +1,8 @@
+{
+  "name": "2d",
+  "private": true,
+  "description": "Browser-rendered films (alex2, ss)",
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

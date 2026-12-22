@@ -1,0 +1,487 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="ov" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const W = 1080, H = 1920, OFF = 1.6;
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.45;
+document.body.insertBefore(renderer.domElement, document.getElementById('ov'));
+const ov = document.getElementById('ov').getContext('2d');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#111b33');
+scene.fog = new THREE.Fog('#0b1222', 14, 60);
+const camera = new THREE.PerspectiveCamera(52, W / H, 0.05, 400);
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const at = (t, a, b) => clamp((t - a) / (b - a));
+const sm = k => k * k * (3 - 2 * k);
+const lerp = (a, b, k) => a + (b - a) * k;
+const mixv = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const noise = x => { const i = Math.floor(x), f = x - i; const u = f * f * (3 - 2 * f); return lerp(hash(i), hash(i + 1), u); };
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .85, metalness: .05, flatShading: true}, o));
+const emis = (c, k = 1.6) => { const m = new THREE.MeshBasicMaterial({color: c}); m.color.multiplyScalar(k); return m; };
+function add(geo, m, p = [0, 0, 0], r = [0, 0, 0], parent = scene, shadow = true) {
+  const o = new THREE.Mesh(geo, m); o.position.set(...p); o.rotation.set(...r); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o;
+}
+const box = (w, h, d, m, p, parent, r) => add(new THREE.BoxGeometry(w, h, d), m, p, r || [0, 0, 0], parent);
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const sign = (text, w, h, bg = '#141a2a', fg = '#f2c14e', border = '#f2c14e', fs = 64) => canvasTex(w, h, (g) => {
+  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = border; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16);
+  g.fillStyle = fg; g.font = `bold ${fs}px "Liberation Sans", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4);
+});
+
+// ---------- palette (from the references) ----------
+const C = {floor: '#2b3550', wall: '#26324f', wallDark: '#1b2540', panel: '#3a4766', metal: '#8f9bb3', metalDark: '#56627e', belt: '#1e2436',
+  can: '#c9cfd8', canRed: '#d4553a', yellow: '#e6b93a', orange: '#e8792b', skin: '#e3a27a', hair: '#7a4a2a', shirt: '#2d3f6c', pants: '#5d6372'};
+
+// ======================= CHARACTERS =======================
+function makePerson(o) {
+  const root = new THREE.Group(); scene.add(root);
+  const hips = new THREE.Group(); hips.position.y = 1.0; root.add(hips);
+  const torso = new THREE.Group(); hips.add(torso);
+  box(0.92, 1.05, 0.5, mat(o.shirt), [0, 0.55, 0], torso);
+  if (o.vest) {
+    const v = mat(C.orange), y = mat(C.yellow, {roughness: .6}), wht = mat('#f1f1ea');
+    box(0.98, 0.95, 0.54, v, [0, 0.58, 0], torso);
+    box(0.99, 0.12, 0.55, y, [0, 0.38, 0], torso); box(0.99, 0.06, 0.555, mat('#f4e37a'), [0, 0.25, 0], torso);
+    box(0.2, 0.12, 0.02, wht, [0.22, 0.85, 0.28], torso); box(0.14, 0.03, 0.025, mat('#3b6fd0'), [0.22, 0.87, 0.285], torso);
+    box(0.2, 0.12, 0.02, wht, [-0.18, 0.85, -0.28], torso); box(0.14, 0.03, 0.025, mat('#3b6fd0'), [-0.18, 0.87, -0.285], torso);
+    box(0.05, 0.95, 0.56, mat('#c96a24'), [0, 0.58, 0], torso);
+  }
+  if (o.coat) { box(1.0, 1.15, 0.58, mat(o.coat), [0, 0.5, 0], torso); box(0.06, 1.0, 0.6, mat('#15151a'), [0, 0.5, 0], torso); }
+  box(0.96, 0.12, 0.52, mat('#20232c'), [0, 0.02, 0], torso);                     // belt
+  const neck = new THREE.Group(); neck.position.y = 1.12; torso.add(neck);
+  const head = new THREE.Group(); head.position.y = 0.42; neck.add(head);
+  const face = {};
+  if (o.hood) {
+    add(new THREE.SphereGeometry(0.5, 14, 10), mat(o.coat), [0, 0, -0.02], [0, 0, 0], head);
+    add(new THREE.CircleGeometry(0.33, 16), new THREE.MeshBasicMaterial({color: '#050508'}), [0, -0.02, 0.43], [0, 0, 0], head, false);
+    face.eyes = [-0.11, 0.11].map(x => add(new THREE.SphereGeometry(0.035, 8, 6), emis('#cfd8ff', 0.9), [x, 0.02, 0.45], [0, 0, 0], head, false));
+  } else {
+    add(new THREE.SphereGeometry(0.46, 16, 12), mat(C.skin), [0, 0, 0], [0, 0, 0], head);
+    const hair = add(new THREE.SphereGeometry(0.48, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), mat(C.hair), [0, 0.03, -0.03], [-0.35, 0, 0], head);
+    add(new THREE.SphereGeometry(0.47, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(C.hair), [0, 0.04, -0.06], [-1.25, 0, 0], head);
+    [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.09, 8, 6), mat(C.skin), [s * 0.46, -0.02, 0], [0, 0, 0], head));
+    const ink = new THREE.MeshBasicMaterial({color: '#1a1410'});
+    face.eyes = [-0.15, 0.15].map(x => add(new THREE.SphereGeometry(0.055, 10, 8), ink, [x, 0.02, 0.41], [0, 0, 0], head, false));
+    face.brows = [-0.15, 0.15].map(x => add(new THREE.BoxGeometry(0.15, 0.03, 0.03), ink, [x, 0.15, 0.42], [0, 0, 0], head, false));
+    face.mouth = add(new THREE.BoxGeometry(0.14, 0.03, 0.03), ink, [0, -0.18, 0.43], [0, 0, 0], head, false);
+  }
+  const arm = (s) => {
+    const sh = new THREE.Group(); sh.rotation.order = 'YXZ'; sh.position.set(s * 0.6, 1.0, 0); torso.add(sh);
+    box(0.26, 0.92, 0.3, mat(o.coat || C.shirt), [0, -0.42, 0], sh);
+    const hand = box(0.24, 0.24, 0.26, mat(o.hood ? '#2a2420' : C.skin), [0, -0.98, 0.02], sh);
+    return {sh, hand};
+  };
+  const aL = arm(-1), aR = arm(1);
+  const leg = (s) => { const hp = new THREE.Group(); hp.position.set(s * 0.24, 0, 0); hips.add(hp);
+    box(0.36, 0.92, 0.38, mat(o.pants), [0, -0.48, 0], hp); box(0.38, 0.14, 0.5, mat('#1c1d22'), [0, -0.94, 0.06], hp); return hp; };
+  const lL = leg(-1), lR = leg(1);
+  // flashlight in the right hand: a spot, a visible beam, a lens glow
+  const fl = new THREE.Group(); fl.position.set(0, -1.0, 0.18); aR.sh.add(fl);
+  add(new THREE.CylinderGeometry(0.06, 0.08, 0.34, 10), mat('#2b2b30', {metalness: .5}), [0, 0, 0], [Math.PI / 2, 0, 0], fl);
+  const lens = add(new THREE.CircleGeometry(0.075, 12), emis('#fff3d0', 2.4), [0, 0, 0.175], [0, 0, 0], fl, false);
+  const spot = new THREE.SpotLight(o.lightColor || '#ffeec8', 0, 30, 0.38, 0.5, 1.2); spot.position.set(0, 0, 0.2); fl.add(spot);
+  const tgt = new THREE.Object3D(); tgt.position.set(0, 0, 6); fl.add(tgt); spot.target = tgt;
+  spot.castShadow = !!o.shadowSpot; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0015;
+  const beamGeo = new THREE.ConeGeometry(1.7, 9, 28, 1, true); beamGeo.translate(0, -4.5, 0); beamGeo.rotateX(-Math.PI / 2);
+  const beamMat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: {k: {value: 0}, col: {value: new THREE.Color(o.lightColor || '#ffeec8')}},
+    vertexShader: 'varying float vz; varying vec3 vn; varying vec3 vv; void main(){ vz = position.z/9.0; vec4 mv = modelViewMatrix*vec4(position,1.0); vn = normalize(normalMatrix*normal); vv = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+    fragmentShader: 'uniform float k; uniform vec3 col; varying float vz; varying vec3 vn; varying vec3 vv; void main(){ float edge = pow(abs(dot(vn,vv)),1.6); float a = k*0.45*(1.0-vz)*(1.0-vz)*edge; gl_FragColor = vec4(col*a, a); }'});
+  const beam = new THREE.Mesh(beamGeo, beamMat); beam.position.set(0, 0, 0.18); fl.add(beam);
+  fl.visible = false;
+  const P = {root, hips, torso, neck, head, aL, aR, lL, lR, fl, spot, beam, lens, face};
+  P.light = (on) => { fl.visible = on !== null; const k = on ? 1 : 0; spot.intensity = on ? (o.spotI || 160) : 0; beamMat.uniforms.k.value = k; lens.visible = !!on; };
+  return P;
+}
+// pose: everything optional. walk = phase, crouch 0..1, yaw (body, deg), head [yaw,pitch] deg, aim: flashlight arm [pitch,yaw] deg
+function pose(P, p = {}) {
+  const D = Math.PI / 180, w = p.walk;
+  P.root.position.set(p.x ?? 0, 0, p.z ?? 0); P.root.rotation.y = (p.yaw ?? 0) * D;
+  const cr = p.crouch || 0;
+  P.hips.position.y = 1.0 - cr * 0.42 + (w !== undefined ? Math.abs(Math.sin(w)) * 0.05 : 0) + (p.bob || 0);
+  P.torso.rotation.x = cr * 0.35 + (p.lean || 0) * D;
+  const sw = w !== undefined ? Math.sin(w) * (p.stride ?? 0.6) : 0;
+  P.lL.rotation.x = -sw - cr * 1.3; P.lR.rotation.x = sw - cr * 1.3;
+  P.aL.sh.rotation.x = sw * 0.8 + (p.armL ?? 0) * D; P.aL.sh.rotation.z = -0.06;
+  P.aR.sh.rotation.x = (p.aim ? -p.aim[0] * D : -sw * 0.8 + (p.armR ?? 0) * D); P.aR.sh.rotation.y = p.aim ? (p.aim[1] || 0) * D : 0; P.aR.sh.rotation.z = 0.06;
+  P.neck.rotation.y = (p.head?.[0] || 0) * D; P.neck.rotation.x = (p.head?.[1] || 0) * D;
+  // the flashlight points along the arm (arm hangs down, so tilt it forward)
+  P.fl.rotation.x = Math.PI / 2;
+  const f = P.face; if (f.brows) {
+    const e = p.expr || 'calm';
+    const worry = e === 'fear' ? 1 : e === 'think' ? 0.5 : 0;
+    f.brows[0].rotation.z = -0.35 * worry; f.brows[1].rotation.z = 0.35 * worry;
+    f.brows.forEach(b => b.position.y = 0.15 + (e === 'fear' ? 0.05 : 0));
+    f.eyes.forEach(s => s.scale.setScalar(e === 'fear' ? 1.35 : 1));
+    f.mouth.scale.set(e === 'fear' ? 0.7 : 1, e === 'fear' ? 3 : 1, 1);
+    if (p.blink) f.eyes.forEach(s => s.scale.y = 0.15);
+  }
+}
+
+// ======================= SET 1: FACTORY HALL + CONTROL ROOM (origin) =======================
+const hall = new THREE.Group(); scene.add(hall);
+box(40, 0.2, 40, mat(C.floor), [0, -0.1, 0], hall);
+box(40, 8, 0.3, mat(C.wall), [0, 4, -14], hall); box(0.3, 8, 40, mat(C.wall), [-14, 4, 0], hall); box(0.3, 8, 40, mat(C.wall), [14, 4, 0], hall);
+box(40, 0.3, 40, mat(C.wallDark), [0, 8, 0], hall);
+for (let i = -3; i <= 3; i++) box(0.3, 8, 0.4, mat(C.panel), [i * 4, 4, -13.8], hall);           // wall ribs
+// yellow floor lines
+for (const x of [-2.2, 2.2]) box(0.12, 0.02, 24, mat(C.yellow, {roughness: .6}), [x, 0.01, -2], hall);
+// ceiling light strips (they flicker / go off)
+const strips = [];
+for (let i = 0; i < 5; i++) for (const z of [-9, -3, 3]) {
+  const m = emis('#e9f0ff', 1.8); const s = box(2.2, 0.08, 0.3, m, [-8 + i * 4, 7.6, z], hall); s.castShadow = false; strips.push({s, m, base: m.color.clone()});
+}
+const hallLights = [];
+for (const [x, z] of [[-6, -6], [4, -6], [-6, 3], [5, 3]]) { const l = new THREE.PointLight('#cfdcff', 26, 22, 1.4); l.position.set(x, 7, z); hall.add(l); hallLights.push(l); }
+// conveyor with cans
+const conv = new THREE.Group(); conv.position.set(0, 0, -6); hall.add(conv);
+box(22, 0.25, 1.6, mat(C.belt), [0, 1.2, 0], conv); box(22, 0.9, 1.4, mat(C.metalDark), [0, 0.6, 0], conv);
+for (let i = 0; i < 24; i++) add(new THREE.CylinderGeometry(0.12, 0.12, 1.62, 8), mat('#11151f'), [-11 + i * 0.95, 1.22, 0], [Math.PI / 2, 0, 0], conv);
+const cans = [];
+const canGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.42, 14);
+for (let i = 0; i < 16; i++) { const g = new THREE.Group(); conv.add(g);
+  add(canGeo, mat(C.can, {metalness: .6, roughness: .35}), [0, 0, 0], [0, 0, 0], g);
+  add(new THREE.CylinderGeometry(0.225, 0.225, 0.2, 14), mat(C.canRed), [0, -0.02, 0], [0, 0, 0], g); cans.push(g); }
+// machines: a press box with a screen and a big tank (Alex hides behind the tank later)
+const press = new THREE.Group(); press.position.set(-6.5, 0, -6.2); hall.add(press);
+box(2.6, 3.6, 2.4, mat(C.metal), [0, 1.8, 0], press); box(1.9, 1.3, 0.05, mat('#0e1220'), [0, 2.5, 1.22], press);
+const pressLed = add(new THREE.SphereGeometry(0.09, 8, 6), emis('#ff4040', 2.2), [0.7, 3.0, 1.25], [0, 0, 0], press, false);
+for (let i = 0; i < 3; i++) box(1.6, 0.06, 0.05, mat('#6c7894'), [0, 1.5 - i * 0.3, 1.22], press);
+const tank = new THREE.Group(); tank.position.set(6, 0, -6.4); hall.add(tank);
+add(new THREE.CylinderGeometry(1.25, 1.25, 4.6, 18), mat('#9aa6bd', {metalness: .45, roughness: .45}), [0, 2.3, 0], [0, 0, 0], tank);
+for (const y of [1.3, 2.6, 3.9]) add(new THREE.CylinderGeometry(1.29, 1.29, 0.1, 18), mat('#6c7894'), [0, y, 0], [0, 0, 0], tank);
+box(1.2, 0.14, 0.14, mat('#6c7894'), [-1.6, 2.2, 0], tank);
+// a second machine block near the tank (hiding cover)
+box(2.2, 2.0, 1.6, mat(C.metalDark), [8.8, 1.0, -7.4], hall);
+// storage: shelves with food boxes and water bottles
+const shelf = new THREE.Group(); shelf.position.set(-11, 0, 1); hall.add(shelf);
+for (let r = 0; r < 4; r++) { box(1.2, 0.08, 6, mat('#6b5a44'), [0, 0.5 + r * 1.1, 0], shelf);
+  for (let k = 0; k < 6; k++) { if ((r + k) % 3 === 0) add(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 10), mat('#5aa0e0', {transparent: true, opacity: .8, roughness: .2}), [0, 0.86 + r * 1.1, -2.4 + k * 0.95], [0, 0, 0], shelf);
+    else box(0.8, 0.55, 0.8, mat(k % 2 ? '#b98b55' : '#a07444'), [0, 0.82 + r * 1.1, -2.4 + k * 0.95], shelf); } }
+for (const z of [-3, 3]) box(0.1, 4.6, 0.1, mat('#4a3e30'), [0.5, 2.3, z], shelf), box(0.1, 4.6, 0.1, mat('#4a3e30'), [-0.5, 2.3, z], shelf);
+// pipes along the back wall
+for (const y of [5.6, 6.2]) add(new THREE.CylinderGeometry(0.16, 0.16, 28, 10), mat('#56627e', {metalness: .5}), [0, y, -13.4], [0, 0, Math.PI / 2], hall);
+// control room (z = 8..13): window into the hall, console with lamps and a graph monitor
+const ctrl = new THREE.Group(); hall.add(ctrl);
+box(14, 2.6, 0.3, mat(C.panel), [0, 1.3, 8], ctrl); box(14, 1.6, 0.3, mat(C.panel), [0, 6.6, 8], ctrl);   // wall under/over the window
+box(0.25, 3.4, 0.35, mat('#9aa3b8'), [-6, 4.3, 8], ctrl); box(0.25, 3.4, 0.35, mat('#9aa3b8'), [6, 4.3, 8], ctrl);
+box(12.2, 0.25, 0.35, mat('#9aa3b8'), [0, 2.65, 8], ctrl); box(12.2, 0.25, 0.35, mat('#9aa3b8'), [0, 5.9, 8], ctrl);
+const signTex = sign('КОМНАТА УПРАВЛЕНИЯ', 1024, 160, '#0f1322', '#f2c14e', '#f2c14e', 70);
+add(new THREE.PlaneGeometry(3.4, 0.55), new THREE.MeshBasicMaterial({map: signTex}), [2.2, 6.75, 8.16], [0, 0, 0], ctrl, false);
+const console1 = new THREE.Group(); console1.position.set(0, 0, 9.4); ctrl.add(console1);
+box(9, 1.15, 1.2, mat('#2b3654'), [0, 0.58, 0], console1); box(9, 0.12, 1.3, mat('#3a4766'), [0, 1.18, 0], console1);
+const lamps = [];
+['#3fdc6a', '#f2c14e', '#3fdc6a', '#ff4a4a', '#3fdc6a'].forEach((c, i) => { const m = emis(c, 2.0); lamps.push({m, base: m.color.clone()});
+  add(new THREE.SphereGeometry(0.08, 10, 8), m, [-0.6 + i * 0.42, 1.28, -0.3], [0, 0, 0], console1, false); });
+for (let i = 0; i < 4; i++) box(0.18, 0.08, 0.14, mat('#c9d1e0'), [-2.6 + i * 0.6, 1.27, -0.1], console1);
+const lever = new THREE.Group(); lever.position.set(-2.4, 1.24, 0.2); console1.add(lever);
+add(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), mat('#c9d1e0', {metalness: .5}), [0, 0.3, 0], [0, 0, 0], lever);
+add(new THREE.SphereGeometry(0.09, 10, 8), mat('#d43c3c'), [0, 0.62, 0], [0, 0, 0], lever);
+const graphTex = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#0d2a1d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1f5a3c'; g.lineWidth = 2;
+  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, i * h / 4); g.lineTo(w, i * h / 4); g.stroke(); }
+  g.strokeStyle = '#46e27a'; g.lineWidth = 6; g.beginPath(); [[20, 250], [110, 170], [180, 220], [270, 120], [340, 170], [420, 70], [490, 110]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); });
+const monitor = new THREE.Group(); monitor.position.set(2.4, 1.25, -0.2); console1.add(monitor);
+box(1.7, 1.1, 0.12, mat('#151925'), [0, 0.75, 0], monitor); box(0.15, 0.3, 0.15, mat('#151925'), [0, 0.15, 0], monitor);
+const screenMat = new THREE.MeshBasicMaterial({map: graphTex}); add(new THREE.PlaneGeometry(1.5, 0.92), screenMat, [0, 0.75, 0.065], [0, 0, 0], monitor, false);
+const papers = box(0.9, 0.02, 0.65, mat('#efe8d4'), [3.4, 1.26, 0.1], console1, [0, 0.12, 0]);
+const ctrlLight = new THREE.PointLight('#9fb6ff', 10, 9, 1.5); ctrlLight.position.set(0, 3.5, 11); ctrl.add(ctrlLight);
+const hideFill = new THREE.PointLight('#5f7fd6', 5, 6, 1.4); hideFill.position.set(9, 2.5, -10); hall.add(hideFill);
+// moonlight through high windows (what is left when the lights go off)
+const moon = new THREE.DirectionalLight('#5f7fd6', 0.6); moon.position.set(-8, 14, 10); moon.target.position.set(0, 0, -4); moon.castShadow = true;
+moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, {left: -16, right: 16, top: 16, bottom: -16}); scene.add(moon, moon.target);
+const hemi = new THREE.HemisphereLight('#6d83c4', '#1a1f33', 0.55); scene.add(hemi);
+for (let i = 0; i < 6; i++) box(1.8, 1.1, 0.1, emis('#24365f', 1.0), [-10 + i * 4, 6.8, -13.8], hall);
+
+// ======================= SET 2: CORRIDOR + SECURITY POST (x = 60) =======================
+const cor = new THREE.Group(); cor.position.set(60, 0, 0); scene.add(cor);
+box(4, 0.2, 44, mat(C.floor), [0, -0.1, -18], cor); box(4.4, 0.2, 44, mat(C.wallDark), [0, 3.5, -18], cor);
+for (const s of [-1, 1]) {
+  box(0.2, 3.6, 44, mat(C.wall), [s * 2.1, 1.8, -18], cor);
+  box(0.22, 0.12, 44, mat('#3a4a72'), [s * 1.99, 3.2, -18], cor); box(0.22, 0.12, 44, mat('#3a4a72'), [s * 1.99, 3.0, -18], cor);
+  for (let i = 0; i < 6; i++) { box(0.08, 2.4, 1.3, mat('#22304f'), [s * 1.98, 1.2, -4 - i * 6], cor); box(0.06, 0.06, 0.25, mat(C.metal), [s * 1.93, 1.2, -4.4 - i * 6], cor); }
+  box(0.08, 0.04, 44, mat(C.yellow, {roughness: .6}), [s * 1.3, 0.01, -18], cor, [0, 0, Math.PI / 2]);
+}
+for (const s of [-1, 1]) box(0.1, 0.02, 44, mat(C.yellow, {roughness: .6}), [s * 1.3, 0.012, -18], cor);
+box(1.6, 1.0, 0.8, mat('#2f3d62'), [-1.4, 0.5, -9], cor); add(new THREE.CircleGeometry(0.12, 12), emis(C.yellow, 1.6), [-0.59, 0.6, -9], [0, Math.PI / 2, 0], cor, false);
+// the far door with a green exit sign
+box(2.2, 3.0, 0.2, mat('#141927'), [0, 1.5, -39.6], cor);
+const exitM = emis('#2fe07a', 2.0); add(new THREE.PlaneGeometry(0.7, 0.3), exitM, [0, 2.75, -39.45], [0, 0, 0], cor, false);
+const exitLight = new THREE.PointLight('#2fe07a', 3, 6, 1.6); exitLight.position.set(0, 2.6, -38.8); cor.add(exitLight);
+// security post booth on the side, near the entrance
+const post = new THREE.Group(); post.position.set(1.2, 0, -33); cor.add(post);
+box(1.6, 1.1, 2.4, mat('#34436b'), [0, 0.55, 0], post); box(0.06, 1.2, 2.2, mat('#7fa6d8', {transparent: true, opacity: .35, roughness: .1}), [-0.6, 1.7, 0], post);
+add(new THREE.PlaneGeometry(1.4, 0.32), new THREE.MeshBasicMaterial({map: sign('ПОСТ ОХРАНЫ', 768, 170, '#0f1322', '#f2c14e', '#f2c14e', 80)}), [-0.84, 2.6, 0], [0, -Math.PI / 2, 0], post, false);
+box(1.6, 0.1, 2.4, mat('#2a3556'), [0, 2.35, 0], post);
+const postLamp = new THREE.PointLight('#ffcf8a', 0, 5, 1.6); postLamp.position.set(0.2, 2.0, 0); post.add(postLamp);
+// the alarm: a string across the corridor at z = -6 with cans hanging on it
+const alarm = new THREE.Group(); alarm.position.set(0, 0, -6); cor.add(alarm);
+const string = add(new THREE.CylinderGeometry(0.012, 0.012, 3.9, 4), mat('#e8e2cc'), [0, 0.9, 0], [0, 0, Math.PI / 2], alarm, false);
+const acans = [];
+for (let i = 0; i < 5; i++) { const g = new THREE.Group(); g.position.set(-1.2 + i * 0.6, 0.9, 0); alarm.add(g);
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 4), mat('#e8e2cc'), [0, -0.12, 0], [0, 0, 0], g, false);
+  const c = new THREE.Group(); c.position.y = -0.38; g.add(c);
+  add(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 12), mat(C.can, {metalness: .6, roughness: .35}), [0, 0, 0], [0, 0, 0], c);
+  add(new THREE.CylinderGeometry(0.112, 0.112, 0.1, 12), mat(C.canRed), [0, 0, 0], [0, 0, 0], c);
+  acans.push({g, c, x: -1.2 + i * 0.6}); }
+const corFill = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight('#4f6bc4', 6, 14, 1.2); l.position.set(0, 3.0, -2 - i * 10); cor.add(l); corFill.push(l); }
+const corLights = [];
+for (let i = 0; i < 5; i++) { const m = emis('#dfe8ff', 1.6); const s = box(1.2, 0.06, 0.4, m, [0, 3.38, -3 - i * 8], cor); s.castShadow = false;
+  const l = new THREE.PointLight('#bcd0ff', 0, 8, 1.6); l.position.set(0, 3.1, -3 - i * 8); cor.add(l); corLights.push({m, l, base: m.color.clone()}); }
+
+// ======================= SET 3: OUTSIDE — FACTORY IN THE FOREST (x = -120) =======================
+const out = new THREE.Group(); out.position.set(-120, 0, 0); scene.add(out);
+box(200, 0.2, 200, mat('#17202f'), [0, -0.1, 0], out);
+const bld = new THREE.Group(); out.add(bld);
+box(22, 8, 14, mat('#2a3555'), [0, 4, 0], bld); box(22.4, 0.6, 14.4, mat('#1d2640'), [0, 8.2, 0], bld);
+add(new THREE.CylinderGeometry(0.8, 1.0, 7, 10), mat('#3a4566'), [7, 11, -3], [0, 0, 0], bld);
+const winMats = [];
+for (let i = 0; i < 7; i++) for (let r = 0; r < 2; r++) { const m = emis('#ffd789', 1.9); winMats.push({m, base: m.color.clone(), i: i + r * 7});
+  add(new THREE.PlaneGeometry(1.8, 1.2), m, [-8.4 + i * 2.8, 2.6 + r * 3, 7.02], [0, 0, 0], bld, false); }
+for (let i = 0; i < 4; i++) { const m = emis('#ffd789', 1.9); winMats.push({m, base: m.color.clone(), i: 14 + i});
+  add(new THREE.PlaneGeometry(1.8, 1.2), m, [11.02, 2.6 + (i % 2) * 3, -3 + (i > 1 ? 4 : 0)], [0, Math.PI / 2, 0], bld, false); }
+const roofLamp = new THREE.PointLight('#ffcf8a', 0, 40, 1.2); roofLamp.position.set(0, 10, 9); out.add(roofLamp);
+const glowOut = new THREE.PointLight('#ffcf8a', 0, 30, 1.2); glowOut.position.set(0, 3, 10); out.add(glowOut);
+// pines: stacked low-poly cones, deterministic placement in a ring around the factory
+const pineMat = mat('#1d3a34'), pineMat2 = mat('#16302c'), trunk = mat('#3a2a20');
+for (let i = 0; i < 170; i++) {
+  const a = hash(i + 3) * Math.PI * 2, r = 20 + hash(i + 51) * 50, x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (z > 5 && Math.abs(x) < 9) continue;
+  const s = 0.8 + hash(i + 9) * 0.9, g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); out.add(g);
+  add(new THREE.CylinderGeometry(0.25, 0.3, 1.6, 6), trunk, [0, 0.8, 0], [0, 0, 0], g);
+  for (let k = 0; k < 3; k++) add(new THREE.ConeGeometry(2.0 - k * 0.5, 2.6, 7), k % 2 ? pineMat : pineMat2, [0, 2.4 + k * 1.5, 0], [0, hash(i + k) * 3, 0], g);
+}
+// glowing eyes in the trees (predators)
+const eyes = [];
+for (const [x, z] of [[-9, 26], [6, 30], [14, 22], [-16, 18]]) { const g = new THREE.Group(); g.position.set(x, 1.0, z); out.add(g);
+  const m = emis('#ffdb4a', 2.4); [-0.18, 0.18].forEach(dx => add(new THREE.SphereGeometry(0.08, 8, 6), m, [dx, 0, 0], [0, 0, 0], g, false)); eyes.push({g, m}); }
+const moonDisc = add(new THREE.CircleGeometry(4, 32), emis('#e7ecff', 1.3), [30, 45, -90], [0, 0, 0], out, false);
+const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({length: 900}, (_, i) => { const k = i % 3, n = (i / 3) | 0; return k === 0 ? (hash(n) - .5) * 300 : k === 1 ? 40 + hash(n + 7) * 80 : -60 - hash(n + 13) * 80; }), 3)),
+  new THREE.PointsMaterial({color: '#cfd8ff', size: 0.5, sizeAttenuation: true, fog: false}));
+out.add(stars);
+// the watcher in the forest
+const watcher = makePerson({shirt: '#2a2a30', coat: '#26262c', pants: '#2a2c33', hood: true, lightColor: '#e8f0ff', spotI: 40});
+watcher.root.parent.remove(watcher.root); out.add(watcher.root);
+
+// ======================= PEOPLE =======================
+const alex = makePerson({shirt: C.shirt, vest: true, pants: C.pants, shadowSpot: true});
+const stranger = makePerson({shirt: '#2a2a30', coat: '#25252b', pants: '#2b2d34', hood: true, lightColor: '#e8f0ff', spotI: 200, shadowSpot: true});
+
+// ======================= DUST =======================
+function dust(n, from, to, size = 0.05, op = 0.5) {
+  const pos = new Float32Array(n * 3), base = [];
+  for (let i = 0; i < n; i++) base.push([0, 1, 2].map(k => from[k] + hash(i * 3 + k + n) * (to[k] - from[k])));
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const tex = canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({size, map: tex, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, color: '#cbd6f0'}));
+  scene.add(pts);
+  pts.tick = t => { base.forEach(([x, y, z], i) => pos.set([x + Math.sin(t * .3 + i) * .4, y + ((t * .08 + hash(i)) % 1) * .6 - .3, z + Math.cos(t * .25 + i * 1.7) * .4], i * 3)); geo.attributes.position.needsUpdate = true; };
+  return pts;
+}
+const dustHall = dust(500, [-12, 0.2, -12], [12, 7, 12], 0.07, 0.55);
+const dustCor = dust(260, [58.2, 0.2, -40], [61.8, 3.2, 2], 0.05, 0.6);
+
+// ======================= LIGHT STATES =======================
+function hallPower(level, t) {   // 1 = full factory, 0 = dark
+  strips.forEach((s, i) => { const flick = level > 0 && level < 1 ? (hash(i * 7 + Math.floor(t * 18)) > 0.5 ? 1 : 0.15) : 1;
+    const on = level >= 1 ? 1 : level <= 0 ? 0 : (i / strips.length < level ? flick : 0);
+    s.m.color.copy(s.base).multiplyScalar(on * (0.92 + 0.08 * noise(t * 9 + i))); });
+  hallLights.forEach(l => l.intensity = 26 * clamp(level));
+  lamps.forEach(l => l.m.color.copy(l.base).multiplyScalar(level > 0 ? 1 : 0.12));
+  screenMat.color.setScalar(level > 0 ? 1 : 0.15); pressLed.material.color.set('#ff4040').multiplyScalar(level > 0 ? 2.2 : 0.4);
+  ctrlLight.intensity = 10 * clamp(level) + 1.2;
+  moon.intensity = lerp(2.4, 0.6, clamp(level)); hemi.intensity = lerp(1.35, 0.7, clamp(level));
+}
+function corPower(k, t) { corLights.forEach((c, i) => { const f = k * (i === 1 ? (noise(t * 14) > 0.35 ? 1 : 0.1) : 1); c.m.color.copy(c.base).multiplyScalar(f); c.l.intensity = 9 * f; }); }
+function outsidePower(k, t) { winMats.forEach(w => w.m.color.copy(w.base).multiplyScalar(k >= 1 ? 1 : (w.i / winMats.length < k ? 1 : 0.05)));
+  roofLamp.intensity = 140 * k; glowOut.intensity = 70 * k; }
+
+// conveyor motion
+const beltRun = t => t < 22.2 ? t * 1.3 : 22.2 * 1.3 + (1 - Math.exp(-(t - 22.2) * 2)) * 0.6;
+function conveyor(t) { const u = beltRun(t); cans.forEach((c, i) => { const x = ((i * 1.45 + u) % 23.2) - 11.6; c.position.set(x, 1.55, 0); }); }
+
+// ======================= CAPTIONS =======================
+// [from, to, text, yellow?] — video time (voice + 1.6 s)
+const S = (a, b, txt, y) => [a + OFF, b + OFF, txt, !!y];
+const CAPS = [
+  S(0.0, 2.5, 'Алекс нашёл убежище на заводе.'), S(2.69, 4.4, 'Здесь была еда, вода…'), S(4.56, 6.9, '…и крепкие стены, которые его защищали.'),
+  S(7.18, 9.7, 'Но он забыл одну важную вещь…', 1), S(9.99, 13.9, 'Свет и шум могут привлечь хищников из леса!'),
+  S(14.14, 17.4, 'В полночь завод сиял издалека, как маяк.'), S(17.55, 19.1, 'Кто-то его заметил.', 1),
+  S(19.33, 22.2, 'Алекс остановил производство и выключил весь свет.'), S(22.37, 24.9, 'Теперь завод не должен привлекать внимания.'),
+  S(25.1, 27.7, 'Тишина не означала безопасность.', 1), S(27.88, 29.95, 'Он сделал простую сигнализацию:'), S(30.09, 31.7, 'нитка и металлические банки.'),
+  S(31.94, 35.0, 'Если кто-то подойдёт, Алекс сразу узнает.'), S(35.28, 38.1, 'Но у завода было ещё одно слабое место.'),
+  S(38.26, 40.7, 'Единственный вход вёл к посту охраны.'), S(40.88, 42.5, 'Если кто-то войдёт оттуда,'), S(42.64, 44.3, 'Алекс окажется в ловушке.', 1),
+  S(44.52, 45.0, 'Вдруг…', 1), S(45.17, 46.4, 'СРАБОТАЛА СИГНАЛИЗАЦИЯ!', 1), S(46.55, 48.1, 'Кто-то внутри завода!', 1),
+  S(48.33, 49.8, 'Алекс выключил фонарик.'), S(49.96, 52.0, 'Тяжёлые шаги приближались.'), S(52.15, 54.6, 'В коридоре показался чужой свет.', 1),
+  S(54.77, 56.9, 'Он будто кого-то искал…'), S(57.08, 59.6, 'Алекс понял: он больше не один.'), S(59.77, 61.9, 'Но кто вошёл на завод?', 1),
+];
+function wrap(text, maxW) { const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ov.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } lines.push(cur); return lines; }
+function drawCaption(t) {
+  const c = CAPS.find(([a, b]) => t >= a && t < b); if (!c) return;
+  const [a, b, txt, yel] = c, k = clamp((t - a) / 0.12), pop = 0.9 + 0.1 * sm(k);
+  ov.save(); ov.font = 'bold 76px "Liberation Sans", Arial, sans-serif'; ov.textAlign = 'center'; ov.textBaseline = 'middle';
+  const lines = wrap(txt, 900), lh = 90, y0 = 1430 - (lines.length - 1) * lh / 2;
+  ov.translate(540, y0); ov.scale(pop, pop); ov.globalAlpha = clamp((t - a) / 0.08) * clamp((b - t) / 0.1);
+  lines.forEach((l, i) => { ov.lineJoin = 'round'; ov.lineWidth = 12; ov.strokeStyle = 'rgba(10,12,20,0.85)'; ov.shadowColor = 'rgba(0,0,0,0.6)'; ov.shadowBlur = 18;
+    ov.strokeText(l, 0, i * lh); ov.shadowBlur = 0; ov.fillStyle = yel ? '#f5b937' : '#ffffff'; ov.fillText(l, 0, i * lh); });
+  ov.restore();
+}
+function vignette(strength = 0.55) { const g = ov.createRadialGradient(540, 900, 300, 540, 960, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${strength})`); ov.fillStyle = g; ov.fillRect(0, 0, W, H); }
+function bigText(lines, alpha, y = 900) {
+  ov.save(); ov.globalAlpha = alpha; ov.textAlign = 'center'; ov.textBaseline = 'middle';
+  lines.forEach(([txt, size, col, dy]) => { ov.font = `bold ${size}px "Liberation Sans", Arial, sans-serif`; ov.lineWidth = 14; ov.lineJoin = 'round'; ov.strokeStyle = 'rgba(5,7,14,0.9)';
+    ov.strokeText(txt, 540, y + dy); ov.fillStyle = col; ov.fillText(txt, 540, y + dy); });
+  ov.restore();
+}
+
+// ======================= SHOTS =======================
+const V = x => x + OFF;
+let shake = 0;
+function cam(p, l, fov = 52) { camera.fov = fov; camera.updateProjectionMatrix();
+  const s = shake; camera.position.set(p[0] + (noise(T * 23) - .5) * s, p[1] + (noise(T * 19 + 5) - .5) * s, p[2]); camera.lookAt(l[0], l[1], l[2]); }
+let T = 0;
+const ALEX_FL_ON = t => t >= V(24.9) && t < V(48.55);
+const SHOTS = [
+  // 0 TITLE over the dark hall
+  [0, V(0), t => { hallPower(1, t); const k = t / OFF; cam([lerp(-4, -2, k), 5.5, lerp(14, 12, k)], [0, 2.5, -6]); pose(alex, {x: 0, z: 10.6, yaw: 180}); }],
+  // 1 control room from behind (reference framing)
+  [V(0), V(3.0), t => { hallPower(1, t); const k = at(t, V(0), V(3.0));
+    pose(alex, {x: -0.9, z: 10.7, yaw: 180, head: [8 * Math.sin(t * 1.3), -4], armR: -25, armL: -18});
+    cam(mixv([-1.6, 3.4, 14.2], [-1.4, 3.3, 13.4], sm(k)), [0.4, 2.5, 3], 50); }],
+  // 2 tracking past the storage shelves: food and water
+  [V(3.0), V(7.0), t => { hallPower(1, t); const k = at(t, V(3.0), V(7.0)); const z = lerp(5, -1.5, k);
+    pose(alex, {x: -8.6, z, yaw: 180, walk: t * 7, head: [50 + 15 * Math.sin(t * 2), 0]});
+    cam([-5.8, 2.4, z - 3.2], [-9.4, 1.8, z + 0.5], 55); }],
+  // 3 close 3/4 front: he realizes something
+  [V(7.0), V(9.9), t => { hallPower(1, t); const k = at(t, V(7.0), V(9.9));
+    pose(alex, {x: -1, z: -1, yaw: 20, head: [lerp(0, -25, sm(at(t, V(7.6), V(8.4)))), lerp(0, 8, k)], expr: t > V(8.0) ? 'think' : 'calm', blink: t > V(8.9) && t < V(9.0), armL: -10});
+    cam(mixv([0.8, 2.9, 2.6], [0.5, 2.85, 1.7], sm(k)), [-1, 2.75, -1], 45); }],
+  // 4 outside: the bright factory, eyes in the trees
+  [V(9.9), V(14.0), t => { outsidePower(1, t); const k = at(t, V(9.9), V(14.0));
+    eyes.forEach((e, i) => { const on = t > V(10.8 + i * 0.6); e.m.color.set('#ffdb4a').multiplyScalar(on ? (hash(i + Math.floor(t * 0.7)) > 0.15 ? 2.4 : 0.05) : 0); });
+    cam(mixv([-120 + 4, 1.6, 34], [-120 + 1, 2.0, 27], sm(k)), [-120, 3.5, 4], 55); }],
+  // 5 crane up: the factory glows like a lighthouse in the dark forest
+  [V(14.0), V(17.4), t => { outsidePower(1, t); const k = at(t, V(14.0), V(17.4));
+    cam(mixv([-120 - 6, 6, 30], [-120 - 18, 32, 34], sm(k)), [-120, 2, 0], 50); }],
+  // 6 someone in the forest has seen it
+  [V(17.4), V(19.2), t => { outsidePower(1, t); const k = at(t, V(17.4), V(19.2));
+    watcher.root.position.set(-12, 0, 31); watcher.light(false); pose(watcher, {x: -12, z: 31, yaw: 160 + 6 * Math.sin(t)}); watcher.root.parent !== out && out.add(watcher.root);
+    cam(mixv([-120 - 17.0, 2.4, 43.0], [-120 - 16.4, 2.3, 41.5], sm(k)), [-120 + 1, 3.2, 2], 45); }],
+  // 7 lever: production stops, lights die one by one
+  [V(19.2), V(22.3), t => { const k = at(t, V(19.6), V(20.3)); lever.rotation.x = -1.1 * sm(k); hallPower(1 - sm(at(t, V(20.4), V(21.9))), t);
+    pose(alex, {x: -2.0, z: 10.4, yaw: 180, armR: lerp(-60, -20, sm(k)), armL: -15, head: [lerp(-10, 25, sm(at(t, V(20.6), V(21.5)))), 10], expr: 'think'});
+    cam(mixv([-4.4, 3.0, 12.2], [-4.0, 3.0, 11.6], sm(at(t, V(19.2), V(22.3)))), [-1.0, 2.0, 8.5], 48); }],
+  // 8 outside: the windows go dark, the forest swallows the factory
+  [V(22.3), V(24.9), t => { outsidePower(1 - sm(at(t, V(22.5), V(24.3))), t); eyes.forEach(e => e.m.color.setScalar(0));
+    cam(mixv([-120 + 8, 4, 40], [-120 + 6, 3.5, 36], sm(at(t, V(22.3), V(24.9)))), [-120, 3, 0], 52); }],
+  // 9 the corridor (reference 2): Alex walks away, flashlight beam
+  [V(24.9), V(27.7), t => { corPower(0.0, t); const k = at(t, V(24.9), V(27.7)); const z = lerp(-1, -6.5, k);
+    pose(alex, {x: 60, z, yaw: 180, walk: t * 6.5, stride: .45, aim: [70, 0], head: [5 * Math.sin(t * 1.5), 0]}); alex.light(true);
+    cam([60.3, 2.9, z + 4.8], [60, 1.4, z - 8], 55); }],
+  // 10 he crouches and ties the string with the cans
+  [V(27.7), V(31.8), t => { corPower(0, t); const k = at(t, V(27.7), V(31.8));
+    pose(alex, {x: 60.3, z: -5.2, yaw: 200, crouch: 0.85, aim: [60, 0], armL: lerp(-70, -95, 0.5 + 0.5 * Math.sin(t * 5)), head: [10, 20]}); alex.light(true);
+    alarm.visible = true; string.scale.y = sm(at(t, V(28.0), V(29.6))); acans.forEach((c, i) => c.g.visible = t > V(30.1 + i * 0.25));
+    cam(mixv([61.6, 2.1, -1.4], [61.3, 1.8, -2.0], sm(k)), [60, 0.8, -6], 52); }],
+  // 11 overhead: the string stretched across, a trap for anyone
+  [V(31.8), V(35.1), t => { corPower(0, t); const k = at(t, V(31.8), V(35.1));
+    pose(alex, {x: 60.3, z: -1.6, yaw: 180, aim: [65, 0], head: [0, 25]}); alex.light(true); acans.forEach(c => c.g.visible = true);
+    cam(mixv([60.6, 3.2, -4.0], [60.4, 3.2, -4.6], sm(k)), [60, 0.3, -6.6], 62); }],
+  // 12 fly down the corridor to the only entrance and the security post
+  [V(35.1), V(40.7), t => { corPower(0.35, t); postLamp.intensity = 3; const k = sm(at(t, V(35.1), V(40.7)));
+    alex.root.position.set(0, -50, 0);
+    cam([lerp(60, 59.4, k), lerp(2.6, 2.0, k), lerp(-8, -27, k)], [lerp(60, 61.0, k), 1.6, lerp(-20, -34, k)], 54); }],
+  // 13 Alex looks toward the corridor: if someone comes in from there, he's trapped
+  [V(40.7), V(44.4), t => { corPower(0.35, t); postLamp.intensity = 3; const k = at(t, V(40.7), V(44.4));
+    pose(alex, {x: 60, z: -1.4, yaw: 180, aim: [55, 0], head: [lerp(-15, 15, sm(k)), 0], expr: 'think'}); alex.light(true);
+    cam(mixv([61.3, 1.3, 1.6], [60.6, 1.5, 0.4], sm(k)), [60, 1.6, -12], 50); }],
+  // 14 CLOSE-UP: the cans shake... and fall
+  [V(44.4), V(46.5), t => { corPower(0, t); shake = t > V(45.2) ? 0.05 : 0;
+    const shk = at(t, V(44.5), V(45.3)), fall = t - V(45.4);
+    acans.forEach((c, i) => { c.g.visible = true;
+      c.g.rotation.z = Math.sin(t * 38 + i) * 0.35 * shk * (fall < 0 ? 1 : 0);
+      if (fall > 0) { const tf = Math.max(0, fall - i * 0.06); const y = Math.max(-0.38 - 0.0, -9.8 * tf * tf / 2); c.c.position.y = -0.38 + Math.max(-0.17 + 0.0, y) ; c.c.position.y = Math.max(-0.79, -0.38 - 4.9 * tf * tf);
+        c.c.rotation.x = Math.min(Math.PI / 2, tf * 7) * (i % 2 ? 1 : -1); c.c.position.z = tf * 0.4 * (i % 2 ? 1 : -1); } else { c.c.position.y = -0.38; c.c.rotation.x = 0; c.c.position.z = 0; } });
+    string.rotation.z = Math.PI / 2 + (fall > 0 ? 0.08 : 0) + Math.sin(t * 40) * 0.01 * shk;
+    cam(mixv([60.9, 0.5, -4.7], [60.6, 0.45, -5.0], sm(at(t, V(44.4), V(46.5)))), [60.0, 0.5, -6], 40); }],
+  // 15 Alex turns his head in fear
+  [V(46.5), V(48.2), t => { hallPower(0, t); shake = 0.03;
+    const turn = sm(at(t, V(46.6), V(47.1)));
+    pose(alex, {x: 2, z: 2, yaw: -25, head: [lerp(-20, 55, turn), 4], expr: 'fear', aim: [45, 0], lean: -4 * turn}); alex.light(true);
+    cam([3.3, 2.85, 4.4], [2.0, 2.7, 2.0], 42); }],
+  // 16 he switches his flashlight off: darkness
+  [V(48.2), V(49.85), t => { hallPower(0, t); shake = 0.02; const off = t > V(48.95);
+    pose(alex, {x: 2, z: 2, yaw: -25, head: [55, 5], expr: 'fear', aim: [lerp(45, 70, sm(at(t, V(48.3), V(48.8)))), 0], armL: -50}); alex.light(off ? false : true);
+    cam([4.3, 2.6, 5.2], [2.0, 2.0, 2.0], 44); }],
+  // 17 dark corridor, low camera: heavy footsteps, a light grows at the far end
+  [V(49.85), V(52.0), t => { corPower(0, t); shake = 0.015; alex.root.position.set(0, -50, 0);
+    const k = at(t, V(49.85), V(52.0)); pose(stranger, {x: 60, z: lerp(-38, -33, k), yaw: 0, walk: t * 5, aim: [80, 0]}); stranger.light(true);
+    stranger.head.visible = true;
+    cam([60.5, 0.35, -2.0 - k * 0.6], [60, 1.0, -30], 46); }],
+  // 18 the stranger appears at the end of the corridor, flashlight in our face
+  [V(52.0), V(54.6), t => { corPower(0, t); shake = 0.01; const k = at(t, V(52.0), V(54.6));
+    pose(stranger, {x: 60, z: lerp(-30, -23, k), yaw: 0, walk: t * 4.6, stride: .4, aim: [82 + 4 * Math.sin(t * 1.3), 8 * Math.sin(t * .9)], head: [10 * Math.sin(t * .8), 0]}); stranger.light(true);
+    cam(mixv([60, 1.7, -8], [60, 1.65, -9.5], sm(k)), [60, 1.7, -24], 48); }],
+  // 19 he searches the dark hall: tracking shot, the beam sweeps across machines
+  [V(54.6), V(57.0), t => { hallPower(0, t); shake = 0; const k = at(t, V(54.6), V(57.0)); const x = lerp(-7, -1, k);
+    pose(stranger, {x, z: 1.5, yaw: 95, walk: t * 4, stride: .35, aim: [80 + 6 * Math.sin(t * 1.1), -30 + 50 * Math.sin(t * 0.9)], head: [-20 * Math.sin(t * 0.9), 0]}); stranger.light(true);
+    pose(alex, {x: 7.4, z: -8.3, yaw: 145, crouch: 1, head: [0, -25], expr: 'fear'}); alex.light(false);
+    cam([x - 1.5, 2.6, 6.5], [x + 2.5, 1.6, -2], 52); }],
+  // 20 Alex hides behind the tank; the beam slides right past him
+  [V(57.0), V(59.8), t => { hallPower(0, t); const k = at(t, V(57.0), V(59.8));
+    pose(stranger, {x: lerp(-0.5, 1.6, k), z: 1.2, yaw: 110, walk: t * 3.5, stride: .3, aim: [78, lerp(-10, 40, sm(k)) + 8 * Math.sin(t * 2)]}); stranger.light(true);
+    const hold = t > V(58.3) && t < V(59.3);
+    pose(alex, {x: 7.3, z: -8.1, yaw: 145, crouch: 1, head: [lerp(30, -10, sm(k)), -28], expr: 'fear', blink: hold && t > V(58.7) && t < V(58.85), lean: hold ? 8 : 0}); alex.light(false);
+    shake = 0.01;
+    cam(mixv([10.8, 2.0, -11.4], [10.4, 1.9, -11.0], sm(k)), [7.3, 1.5, -8.1], 40); }],
+  // 21 the stranger stops... and turns straight toward the hiding place. Slow push in. Cut.
+  [V(59.8), 63.6, t => { hallPower(0, t); const turn = sm(at(t, V(60.4), V(61.4))), k = at(t, V(59.8), 63.6);
+    pose(stranger, {x: 1.6, z: 1.2, yaw: lerp(110, 148, turn), aim: [lerp(78, 84, turn), lerp(30, 0, turn)], head: [lerp(-30, 0, turn), 0]}); stranger.light(true);
+    pose(alex, {x: 7.3, z: -8.1, yaw: 145, crouch: 1, head: [-15, -25], expr: 'fear'}); alex.light(false); shake = 0.012 + 0.02 * k;
+    cam(mixv([8.0, 1.3, -5.2], [7.2, 1.4, -3.8], sm(k)), [1.6, 2.4, 1.2], lerp(48, 38, sm(k))); }],
+  // 22 black: to be continued
+  [63.6, 99, t => {}],
+];
+const END = 67.0;
+
+window.renderAt = (t) => {
+  T = t; shake = 0;
+  const shot = SHOTS.find(([a, b]) => t >= a && t < b) || SHOTS[SHOTS.length - 1];
+  // defaults each frame
+  conveyor(t); alex.light(ALEX_FL_ON(t) ? true : false); stranger.light(false); stranger.root.position.set(0, -50, 0);
+  alarm.visible = t > V(27.7); string.scale.y = 1; string.rotation.z = Math.PI / 2; acans.forEach(c => { c.g.visible = t > V(31.0); c.g.rotation.z = 0; c.c.position.set(0, -0.38, 0); c.c.rotation.x = 0; });
+  if (t > V(46.5)) acans.forEach(c => { c.c.position.y = -0.79; c.c.rotation.x = Math.PI / 2; });
+  postLamp.intensity = 0; corPower(0, t); outsidePower(t < V(22.5) ? 1 : 0, t); hallPower(t < V(20.4) ? 1 : 0, t);
+  eyes.forEach(e => e.m.color.setScalar(0)); watcher.root.position.set(0, -50, 0); watcher.light(false);
+  dustHall.tick(t); dustCor.tick(t);
+  ov.clearRect(0, 0, W, H);
+  if (t >= 63.6) {           // black card
+    ov.fillStyle = '#000'; ov.fillRect(0, 0, W, H);
+    const a = clamp((t - 64.1) / 0.6) * clamp((END - t) / 0.4);
+    bigText([['ПРОДОЛЖЕНИЕ', 96, '#f5b937', -60], ['СЛЕДУЕТ…', 96, '#f5b937', 60]], a);
+    return;
+  }
+  shot[2](t);
+  scene.fog.near = t >= V(9.9) && t < V(24.9) ? 30 : 14; scene.fog.far = t >= V(9.9) && t < V(24.9) ? 140 : 60;
+  renderer.render(scene, camera);
+  vignette(t > V(44.4) ? 0.7 : 0.55);
+  if (t < OFF + 0.35) {      // title
+    const a = clamp(t / 0.3) * clamp((OFF + 0.35 - t) / 0.35);
+    ov.fillStyle = `rgba(0,0,0,${0.55 * a})`; ov.fillRect(0, 0, W, H);
+    bigText([['2 СЕРИЯ', 150, '#f5b937', -70], ['КТО-ТО НА ЗАВОДЕ', 70, '#ffffff', 70]], a, 880);
+  }
+  if (t > 63.2) { ov.fillStyle = `rgba(0,0,0,${clamp((t - 63.2) / 0.4)})`; ov.fillRect(0, 0, W, H); }
+  drawCaption(t);
+};
+document.fonts.load('bold 76px "Liberation Sans"').then(() => { window.renderAt(2); window.__ready = true; });
+</script></body></html>

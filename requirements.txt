@@ -1,0 +1,8 @@
+# Python 3.13
+bpy==5.3.1                       # Blender as a module (snow, ayaz)
+numpy==2.5.5
+scipy==1.18.1                    # sound mixes
+opencv-python-headless==5.1.0.95 # motion blur, captions (snow)
+pillow==13.0.0
+sherpa-onnx==2.0.4               # local voices and speech recognition
+matplotlib==3.11.2               # snow/audio/tools

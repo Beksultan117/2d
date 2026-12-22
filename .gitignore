@@ -1,0 +1,45 @@
+# keys and passwords
+.env
+.env.*
+*.pem
+*.key
+
+# installed packages and models
+.venv
+node_modules
+__pycache__/
+/models
+
+# rendered videos, frames, sound and logs
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.flac
+*.png
+*.jpg
+*.jpeg
+*.log*
+*.out
+frames*/
+out/
+snaps*/
+!*/preview.jpg
+
+# voice takes that the snowman mix is built from
+!/snow/audio/k/n_af_heart/[0-578].wav
+!/snow/audio/k/s_bm_lewis/[01].wav
+!/snow/audio/k/t/uo1.wav
+
+# downloaded sounds and generated files (snow)
+/snow/mus/
+/snow/sfxsrc/
+/snow/tex/
+/snow/test/
+/snow/audio/lex_*.txt
+/snow/audio/vo.json
+
+# analysis of reference videos
+/ss/teardown/
