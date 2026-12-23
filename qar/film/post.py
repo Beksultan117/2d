@@ -20,10 +20,10 @@ for ps_ in(0,1):
 x,y,_,w=rows[2]; fx,fy,fr=x+w+LH*.47,y+LH*.45,LH*.30; flake(d,fx,fy+6,fr,(18,12,40,255),44); flake(d,fx,fy,fr,(150,226,255,255),14)
 yy,xx=np.mgrid[0:H,0:W]; r=np.sqrt(((xx-W/2)/(W*.72))**2+((yy-H/2)/(H*.62))**2); VG=(1-.18*np.clip(r-.45,0,1)**1.6)[:,:,None].astype('f4')
 def frame(i):
-    a,b=(0,HF) if i<=HF else (HF+1,NF-1); im=Image.fromarray(mb.mblur(D,i,a,b)[:,:,::-1]).resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6,50,2)); a=(np.asarray(im,'f4')/255)**.94; l=(a@np.array([.2126,.7152,.0722],'f4'))[...,None]; a=(l+(a-l)*1.18).clip(0,1); a=(a*.78+a*a*(3-2*a)*.22)*VG; im=Image.fromarray((a.clip(0,1)*255+.5).astype('u1'))
+    a,b=(0,HF) if i<=HF else (HF+1,NF-1); im=Image.fromarray(mb.mblur(D,i,a,b,shutter=.28)[:,:,::-1]).resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6,50,2)); a=(np.asarray(im,'f4')/255)**.94; l=(a@np.array([.2126,.7152,.0722],'f4'))[...,None]; a=(l+(a-l)*1.18).clip(0,1); a=(a*.78+a*a*(3-2*a)*.22)*VG; im=Image.fromarray((a.clip(0,1)*255+.5).astype('u1'))
     t=i/FPS; u=t-4.17; s=1.+.012*math.sin(t*2.2); dx=dy=rot=0
     if t<.25: s*=.90+.10*(1-(1-t/.25)**3)
-    if u>=0: q=math.exp(-u*7); s*=1+.16*q; dx=26*q*math.sin(u*70); dy=20*q*math.cos(u*61); rot=3.5*q*math.sin(u*48)
+    if u>=0: q=math.exp(-u*7); s*=1-.10*q; dx=20*q*math.sin(u*70); dy=20*q*math.cos(u*61); rot=2.5*q*math.sin(u*48)
     c=card.resize((int(W*s),int(card.height/2*s)),Image.LANCZOS).rotate(rot,Image.BICUBIC,expand=True); im.paste(c,(int(W//2-c.width//2+dx),int(362-c.height//2+dy)),c); return im
 if __name__=='__main__':
     p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',B+'audio/'+MIX,'-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf','16','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','256k','-movflags','+faststart','-t',str(NF/FPS),OUT],stdin=subprocess.PIPE)
