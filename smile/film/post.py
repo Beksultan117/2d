@@ -43,7 +43,6 @@ def frame(f):
     im=im.resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6,60,2)); a=(np.asarray(im,'f4')/255)**.92; l=(a@np.array([.2126,.7152,.0722],'f4'))[...,None]; a=(l+(a-l)*1.20).clip(0,1); a=(a*.76+a*a*(3-2*a)*.24)*VG
     return overlay(Image.fromarray((a.clip(0,1)*255+.5).astype('u1')),f/FPS)
 if __name__=='__main__':
-    if OUT.endswith('.png'): frame(STEP).save(OUT) if 0 else None
     p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',B+'audio/mix.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','medium' if STEP==1 else 'veryfast','-crf',CRF,'-pix_fmt','yuv420p','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','224k','-movflags','+faststart','-t',str(NF/FPS),OUT],stdin=subprocess.PIPE)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex:

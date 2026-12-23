@@ -78,7 +78,7 @@ class Sets:
         for x,h in((.55,.34),(.9,.5)): cyl(None,.03,.03,h,mat('#30284f',.4),(x+.2,1.5,h/2),bev=0)
         for i,c in enumerate(('#ff6f61','#ffd23c','#38c6ff','#6fe07a')): rbox(None,(.50-.04*i,.34,.07),.012,mat(c,.7),(1.02,1.35,.04+.072*i),(0,0,.1*(-1)**i))
         plant(1.55,1.2,.9); cyl(None,.95,.95,.03,mat('#ffb33c',.95),(0,0,0),seg=64)
-        use('Lfr'); light('AREA',(-1.5,-2.4,2.4),75,'#ffe3c4',1.1,(0,0,.8)); light('AREA',(1.7,-1.2,1.7),26,'#ff6ad0',1,(0,0,.8)); light('AREA',(.4,1.3,2.5),30,'#7f9bff',.9,(0,0,.8))
+        use('Lfr'); light('AREA',(-1.5,-2.4,2.4),75,'#ffe3c4',1.1,(0,0,.8)); light('AREA',(1.7,-1.2,1.7),11,'#ff8ad8',1,(0,0,.8)); light('AREA',(.4,1.3,2.5),30,'#7f9bff',.9,(0,0,.8))
         # ------------------------------------------------ my room at night
         use('home'); room('#2f7f86','#b8794a',base='#e9dcc6',tint='#c98f62'); window(-.62,1.58,.72,.92,'night.png',e=.9,fr='#f0e4d0'); pic_frame(.55,1.72,.62,.44,'#f7c65a',kind=2); so=mat('#e5533d',.85,bump=('n_fine.png',6,'box',.35,.01),sheen=.4); s2=mat('#f06a50',.85,bump=('n_fine.png',6,'box',.35,.01),sheen=.4)
         rbox(None,(1.75,.72,.24),.07,so,(0,.72,.22),seg=5); rbox(None,(1.75,.26,.62),.10,so,(0,1.02,.56),seg=5)
@@ -93,8 +93,8 @@ class Sets:
         for i in range(24): rbox(None,(.17,.012,.17),.006,mat('#ffffff',.3,coat=.4) if (i)%2 else mat('#ff9f7a',.3,coat=.4),(-2.06+.18*i,1.69,1.0))
         s.pot=empty(None,(-.78,1.32,.88)); cyl(s.pot,.17,.18,.20,mat('#e04545',.25,coat=.8),(0,0,.10)); cyl(s.pot,.19,.05,.05,mat('#c23636',.25,coat=.8),(0,0,.225)); ico(s.pot,.026,mat('#222222',.4),2,(0,0,.27)); torus(s.pot,.19,.014,mat('#222222',.4),(0,0,.15)); 
         for i,(x,c) in enumerate(((.62,'#ff8f3c'),(.78,'#6fbf4a'),(.95,'#e04545'))): cyl(None,.055,.05,.17+.03*(i%2),mat(c,.4,coat=.4),(x,1.38,.97)); cyl(None,.04,.04,.03,WD(),(x,1.38,1.07+.03*(i%2)))
-        use('tab'); rbox(None,(1.5,.62,.05),.02,WD('#e6b27a'),(0,-.42,.50)); [cyl(None,.028,.022,.48,WD('#c98f5a'),(x,-.42+q,.24)) for x in(-.66,.66) for q in(-.22,.22)]
-        s.food=empty(None,(.34,-.42,.525)); rbox(s.food,(.34,.24,.13),.035,mat('#4aa8ff',.3,coat=.6),(0,0,.065),seg=4); rbox(s.food,(.36,.26,.04),.018,mat('#ffffff',.4),(0,0,.145),seg=4); tube(s.food,[(-.14,0,.15),(-.11,0,.27),(.11,0,.27),(.14,0,.15)],.012,mat('#ffffff',.4)); s.steam=[ico(s.food,.03,mat('#ffffff',.9,alpha=.35),2) for _ in range(5)]
+        use('tab'); rbox(None,(1.7,.62,.05),.02,WD('#e6b27a'),(0,-.42,.50)); [cyl(None,.028,.022,.48,WD('#c98f5a'),(x,-.42+q,.24)) for x in(-.76,.76) for q in(-.22,.22)]
+        s.food=empty(None,(.50,-.42,.525)); rbox(s.food,(.34,.24,.13),.035,mat('#4aa8ff',.3,coat=.6),(0,0,.065),seg=4); rbox(s.food,(.36,.26,.04),.018,mat('#ffffff',.4),(0,0,.145),seg=4); tube(s.food,[(-.14,0,.15),(-.11,0,.27),(.11,0,.27),(.14,0,.15)],.012,mat('#ffffff',.4)); s.steam=[ico(s.food,.03,mat('#ffffff',.9,alpha=.35),2) for _ in range(5)]
         use('Lkit'); light('AREA',(-1.7,-2.4,2.5),75,'#fff0d8',1.2,(0,0,.8)); light('AREA',(1.8,-1.6,1.7),24,'#ffd9e6',1.2,(0,0,.8)); light('AREA',(0,1.35,1.9),40,'#dff1ff',.8,(0,-.5,.8)); use('Lang'); light('AREA',(1.3,-1.4,.5),32,'#ff3a20',.6,(0,0,1.0)); light('AREA',(-1.3,-1.2,.5),24,'#ff3a20',.6,(0,0,1.0))
         # ------------------------------------------------ hospital
         use('hos'); room('#bfe6dc','#dfeeee',base='#ffffff'); rbox(None,(4.5,.02,.9),0,mat('#8fd0c4',.8),(0,1.69,.45)); window(.75,1.62,.70,.84,'day.png',e=1.3); wh=mat('#ffffff',.4,coat=.2); me=mat('#c9d3da',.25,metal=.9)

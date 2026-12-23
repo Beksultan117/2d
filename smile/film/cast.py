@@ -112,7 +112,7 @@ class Limbs:
             sg=1 if i==0 else -1; a=M@V((sg*Hp[0],0,Hp[1])); f=tuple(f)+(0,)*(4-len(f)); r=Euler((f[3],0,sg*.35)); an=V(f[:3])+r.to_matrix()@V((0,.01,.07)); kn=ik(a,an,ll,ll,(sg*.35,-1,.1)); setpts(s.leg[i],[a,kn,an]); s.foot[i].location=f[:3]; s.foot[i].rotation_euler=r; hide(s.foot[i],grow<.05); s.leg[i].hide_render=grow<.05; s.foot[i].scale=(max(.05,grow),)*3
 class Smile:
     def __init__(s,name='smile',tears=True):
-        use(name); s.root=empty(); b=s.b=empty(s.root,(0,0,.50)); s.m=mat(YL,.32,coat=.5,cr=.15,gradz=(-.32,.05,'#ffd83a'),spots=[((-.19,-.21,-.06),.085,'#ff7a2e',.75),((.19,-.21,-.06),.085,'#ff7a2e',.75)],uniq=name)
+        use(name); s.root=empty(); b=s.b=empty(s.root,(0,0,.50)); s.m=mat(YL,.32,coat=.5,cr=.15,em=.16,gradz=(-.32,.05,'#ffd83a'),spots=[((-.19,-.21,-.06),.085,'#ff7a2e',.75),((.19,-.21,-.06),.085,'#ff7a2e',.75)],uniq=name)
         s.head=ico(b,.30,s.m,5,fn=lambda c:V((c.x*1.03,c.y*.9,c.z))); s.surf=surf_of(s.head); br=mat('#3b1a08',.25,coat=1,cr=.05); s.eye=[]; s.arc=[]; s.brow=[]
         for x in(-1,1):
             e=empty(b,s.surf(x*.098,.065,-.004)); e.rotation_euler=(rad(-10),0,rad(20*x)); q=empty(e); ico(q,.040,br,3,scl=(.8,.45,1.25)); hl=ico(e,.011,glow('#ffffff',3),2,(-.010,-.018,.022),(1,.5,1)); s.eye.append((e,q,hl)); s.arc.append(tube(e,[(-.052,-.004,-.014),(-.027,-.014,.017),(0,-.018,.027),(.027,-.014,.017),(.052,-.004,-.014)],.0105,br,res=6))
@@ -138,7 +138,7 @@ G_={ # finger centre-lines in palm space: thumb, index, middle, ring, pinky ; ha
  'rock':[[(.13,-.02,-.05),(.175,-.08,.03),(.10,-.135,.10),(.0,-.15,.115)],[(.105,0,.14),(.13,-.005,.24),(.152,-.01,.34),(.165,-.015,.42)],[(.035,0,.16),(.038,-.07,.235),(.038,-.125,.205),(.036,-.105,.14)],[(-.036,0,.15),(-.036,-.07,.225),(-.036,-.125,.195),(-.034,-.105,.13)],[(-.105,0,.12),(-.140,-.005,.21),(-.170,-.01,.29),(-.190,-.015,.36)]]}
 class Hand:
     def __init__(s,name='okh',shoe='#2f7bf0'):
-        use(name); s.root=empty(); b=s.b=empty(s.root,(0,0,.42)); s.m=mat(YL,.32,coat=.5,cr=.15,spots=[((-.105,-.09,-.095),.05,'#ff7a2e',.7),((.105,-.09,-.095),.05,'#ff7a2e',.7)],uniq=name); 
+        use(name); s.root=empty(); b=s.b=empty(s.root,(0,0,.42)); s.m=mat(YL,.32,coat=.5,cr=.15,em=.16,spots=[((-.105,-.09,-.095),.05,'#ff7a2e',.7),((.105,-.09,-.095),.05,'#ff7a2e',.7)],uniq=name); 
         s.pal=ico(b,.2,s.m,5,(0,0,0),fn=lambda c:V((lambda n:(n[0]*.172,n[1]*.095,n[2]*.195))([np.sign(q)*abs(q)**.72 for q in (c/.2)]))); s.surf=surf_of(s.pal); br=mat('#3b1a08',.25,coat=1,cr=.05)
         s.fg=[tube(b,G_['palm'][i],(.046,.043,.045,.043,.038)[i],s.m,[1.05,1.,.98,.9],res=8,bev=6) for i in range(5)]; s.tip=[ico(b,(.046,.043,.045,.043,.038)[i]*.90,s.m,3) for i in range(5)]
         s.eye=[];s.arc=[];s.brow=[]
