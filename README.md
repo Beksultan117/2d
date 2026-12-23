@@ -5,6 +5,7 @@
 | | Видео | Ұзақтығы | Немен жасалған |
 |---|---|---|---|
 | <img src="snow/preview.jpg" width="110"> | [`snow`](snow): Never Bring a Snowman Inside (ағылшынша) | 27 с | Blender (Cycles) |
+| <img src="smile/preview.jpg" width="110"> | [`smile`](smile): Телеграм смайликтері (қазақша) | 93 с | Blender (Cycles) |
 | <img src="ayaz/preview.jpg" width="110"> | [`ayaz`](ayaz): Аяз ата (қазақша) | 14 с | Blender (Cycles) |
 | <img src="ss/preview.jpg" width="110"> | [`ss`](ss): The Golden Ball (ағылшынша) | 81 с | three.js |
 | <img src="alex2/preview.jpg" width="110"> | [`alex2`](alex2): Алекс, 2-серия (орысша) | 67 с | three.js |
@@ -45,6 +46,20 @@ $P snow/film/post.py snow/frames snow/Never_Bring_A_Snowman_Inside.mp4
 
 Бір кадрды тез көру: `cd snow/film && ../../.venv/bin/python main.py ../test "s5@.5" 405 6 4` (`s5@.5` дегені 5-сахнаның ортасы).
 YouTube атауы мен сипаттамасы: [`snow/youtube.txt`](snow/youtube.txt). Музыка, дыбыс, қаріп авторлары: [`snow/SOURCES.md`](snow/SOURCES.md).
+
+### smile
+
+Алдымен `snow` бөліміндегі `get_sounds.py` мен `tex.py` іске қосылуы керек: текстуралар мен дыбыс эффектілері сол жақтан алынады. Дауыс `smile/audio/voice.wav` болып тұруы керек.
+
+```bash
+P=$PWD/.venv/bin/python
+cd smile
+$P film/tex.py && $P film/env.py && $P audio/mix.py
+film/anim.sh frames 720 3 1 0 2240               # кадрлар, 4 ядрода шамамен 1 сағат 45 минут
+$P film/post.py frames Telegram_smailikteri_KZ.mp4
+```
+
+Дыбыс эффектілерінің авторлары: [`snow/SOURCES.md`](snow/SOURCES.md). Қаріп: Rubik, лицензиясы [`smile/fonts/OFL-Rubik.txt`](smile/fonts/OFL-Rubik.txt).
 
 ### ayaz
 
@@ -87,7 +102,7 @@ ffmpeg -y -i bread/out/scene.mp4 -i bread/audio/mix.wav -c:v copy -c:a aac -b:a 
 ## Мұнда жоқ нәрселер
 
 - Дайын MP4 видеолар мен кадрлар: кодтан қайта шығады.
-- Дауыс файлдары (`vo.mp3`, `vo_orig.mp3`) және «Аяз ата» видеосының түпнұсқа дыбысы.
+- Дауыс файлдары (`vo.mp3`, `vo_orig.mp3`, `voice.wav`) және «Аяз ата» видеосының түпнұсқа дыбысы.
 - Музыка мен дыбыс эффектілері: оларды `get_sounds.py` жүктейді.
 - Sen Yapardın жинағы: бөлек плагин.
 - Дауыс модельдері (`models` папкасы): тек жаңа дауыс жасағанда немесе сөздердің уақытын тапқанда керек. [Kokoro](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2), [Parakeet](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2).
