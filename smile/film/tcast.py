@@ -1,0 +1,10 @@
+from cast import *
+t0=time.time(); P=mkcast(); print('build',time.time()-t0)
+use('st'); fl=mat('#3f6f8f',.8); rbox(None,(12,12,.1),0,fl,(0,0,-.05)); rbox(None,(12,.1,8),0,mat('#4d86a8',.9),(0,2.6,4))
+light('AREA',(-1.8,-2.6,2.6),75,'#ffe2c0',1.2,(0,0,.8)); light('AREA',(2.4,-1.5,1.6),18,'#8fb6ff',1.5,(0,0,.8)); light('AREA',(1.2,1.8,2.4),45,'#ffc48a',.8,(0,0,.9)); world('#46566a',.4)
+setup(560,480,8,4,bloom=.2)
+P['me'].pose(x=-.75,mic=True,m=(.05,.5,.8),L=(.32,-.2,.35),Lf=(.1,.6,.6)); P['fr'].pose(x=-.25,m=(.055,.6,.9),up=.8,L=(.12,-.24,.22),ph=((.10,-.27,.33),(rad(25),0,0)))
+P['au'].pose(x=.25,m=(.04,.3,-.6),brow=(-.6,-.45)); P['un'].pose(x=.75,m=(.04,.3,.2),up=.5)
+show('me','fr','au','un','st'); camera((0,-3.4,.9),(0,0,.62),42,8,hand=0); t=time.time(); render(B+'test/c1.png'); print('R',time.time()-t)
+P['sm'].pose(x=-.95); P['s2'].pose(x=-.25,shut='squeeze',m=(.13,.95,.9),tear=1,spray=.4,L=(.3,-.2,.2),R=(-.3,-.2,.2)); P['ok'].pose(x=.4,ga='ok',shut='happy',m=(.05,.6,1)); show('sm','s2','ok','st'); render(B+'test/c2.png')
+P['ok'].pose(x=-.5,ga='palm',brow=(-.5,-.4),m=(.035,0,-.6)); show('ok','st'); render(B+'test/c3.png'); P['ok'].pose(x=.4,ga='rock',shut='happy',m=(.05,.7,1)); render(B+'test/c4.png')

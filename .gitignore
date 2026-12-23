@@ -43,3 +43,7 @@ snaps*/
 
 # analysis of reference videos
 /ss/teardown/
+
+# generated files (smile)
+/smile/tex/
+/smile/test/
