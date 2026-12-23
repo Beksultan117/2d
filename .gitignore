@@ -47,3 +47,6 @@ snaps*/
 # generated files (smile)
 /smile/tex/
 /smile/test/
+
+# generated files (qar)
+/qar/test/
