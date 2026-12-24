@@ -50,3 +50,6 @@ snaps*/
 
 # generated files (qar)
 /qar/test/
+
+# generated files (shop)
+/shop/test/

@@ -5,6 +5,7 @@
 | | Видео | Ұзақтығы | Немен жасалған |
 |---|---|---|---|
 | <img src="snow/preview.jpg" width="110"> | [`snow`](snow): Never Bring a Snowman Inside (ағылшынша) | 27 с | Blender (Cycles) |
+| <img src="shop/preview.jpg" width="110"> | [`shop`](shop): Клиент сәлемге жауап бермегенде, дүкен әзілі | 10 с | Blender (Cycles) |
 | <img src="qar/preview.jpg" width="110"> | [`qar`](qar): Қар лақтыру әзілі (орысша және қазақша мәтінмен) | 7 с | Blender (Cycles) |
 | <img src="smile/preview.jpg" width="110"> | [`smile`](smile): Телеграм смайликтері (қазақша) | 93 с | Blender (Cycles) |
 | <img src="ayaz/preview.jpg" width="110"> | [`ayaz`](ayaz): Аяз ата (қазақша) | 14 с | Blender (Cycles) |
@@ -47,6 +48,18 @@ $P snow/film/post.py snow/frames snow/Never_Bring_A_Snowman_Inside.mp4
 
 Бір кадрды тез көру: `cd snow/film && ../../.venv/bin/python main.py ../test "s5@.5" 405 6 4` (`s5@.5` дегені 5-сахнаның ортасы).
 YouTube атауы мен сипаттамасы: [`snow/youtube.txt`](snow/youtube.txt). Музыка, дыбыс, қаріп авторлары: [`snow/SOURCES.md`](snow/SOURCES.md).
+
+### shop
+
+Алдымен `snow` бөліміндегі `get_sounds.py` мен `tex.py`, `smile` бөліміндегі `film/tex.py` іске қосылуы керек. Түпнұсқа роликтің дыбысы `shop/audio/orig.wav` болып тұруы керек.
+
+```bash
+P=$PWD/.venv/bin/python
+cd shop
+$P film/env.py && $P audio/mix.py                # ауыз қимылы және дыбыс
+film/anim.sh frames 810 4 1 0 251                # кадрлар, 4 ядрода шамамен 25 минут
+$P film/post.py frames Klient_KZ.mp4
+```
 
 ### qar
 
