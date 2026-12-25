@@ -28,7 +28,7 @@ class Phone:
         s.scr=obj(pymesh([(-.046,-.0076,-.095),(.046,-.0076,-.095),(.046,-.0076,.095),(-.046,-.0076,.095)],[(0,1,2,3)],scr or glow('#8fd0ff',1.2),False,[(0,0),(1,0),(1,1),(0,1)]),s.o)
 class Person:
     H0=.44
-    def __init__(s,name,skin='#f0b48c',hairc='#1d1310',hair='crop',top=('#ff8a2b',None),pants='#2f3c63',shoe='#f4f1ea',R=.0495,lash=False,nose=1.,belly=1.,skirt=None,blush=.35,lipc='#c9705a',stache=False,glasses=False,phone=None):
+    def __init__(s,name,skin='#f0b48c',hairc='#1d1310',hair='crop',top=('#ff8a2b',None),pants='#2f3c63',shoe='#f4f1ea',R=.0495,lash=False,nose=1.,belly=1.,skirt=None,blush=.35,lipc='#c9705a',stache=False,glasses=False,phone=None,warm='#ee8b6c',ear='#e0866a'):
         use(name); s.name=name; s.root=empty(); s.b=empty(s.root,(0,0,s.H0)); b=s.b
         s.skin=mat(skin,.5,coat=.08,cr=.4,spots=[((-.128,-.150,-.075),.066,'#ff5d50',blush),((.128,-.150,-.075),.066,'#ff5d50',blush),((0,-.225,-.045),.034,'#ff6a56',blush*.8)],uniq=name); sk=s.sk=mat(skin,.5,uniq=name+'2'); sh=mat(top[0],.85,bump=('n_fine.png',9,'box',.25,.01),sheen=.3); s.top=sh; tr=mat(top[1] or '#ffffff',.85); pm=mat(pants,.85,bump=('n_fine.png',9,'box',.25,.01)); sm_=mat(shoe,.5)
         g=belly; s.torso=lathe(b,[(.001,-.05),(.110,-.055),(.150*g,-.04),(.160*g,.0),(.163*g,.08),(.166*sqrt(g),.18),(.168,.26),(.150,.325),(.105,.372),(.058,.395),(.052,.41)],sh,40,40,sy=.80)
@@ -41,8 +41,8 @@ class Person:
         s.N=empty(b,(0,0,.425)); H=s.H=empty(s.N,(0,-.006,.185)); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=5,radius=1); me=mesh_from(bm,s.skin)
         for v in me.vertices: v.co=lpt(v.co)
         me.update(); s.head=obj(me,H); s.surf=surf_of(s.head)
-        for x in(-1,1): ico(H,.050,sk,3,(x*.224,.012,-.022),(.45,.72,1.0)); ico(H,.028,mat('#e0866a',.6),2,(x*.239,-.004,-.022),(.35,.6,.95))
-        ico(H,.026*nose,mat(skin,.45,noise=(3,'#ee8b6c',.35),coat=.1,uniq='n'+name),3,s.surf(0,-.045,.006),(1.12,.95,.92))
+        for x in(-1,1): ico(H,.050,sk,3,(x*.224,.012,-.022),(.45,.72,1.0)); ico(H,.028,mat(ear,.6),2,(x*.239,-.004,-.022),(.35,.6,.95))
+        ico(H,.026*nose,mat(skin,.45,noise=(3,warm,.35),coat=.1,uniq='n'+name),3,s.surf(0,-.045,.006),(1.12,.95,.92))
         s.eye=eyeset(H,s.surf,sk,R,lash=lash); hm=s.hm=mat(hairc,.5,coat=.2,cr=.35,bump=('hair_b.png',(1,1,1),'uv',.5,.012)); s.brow=[]
         for x in(-1,1): e=empty(H); tube(e,[(-.040*x,.006,-.004),(-.012*x,-.003,.006),(.014*x,-.002,.007),(.040*x,.008,-.003)],.0085 if lash else .0125,mat(hairc,.7),[.75,1.1,1.0,.45],res=5); s.brow.append(e)
         s.mouth=Mouth(H,s.surf,0,-.112,mat(DK,.5),mat('#ef6d78',.35,coat=.4),mat(lipc,.45),.0042 if lash else .0030)
