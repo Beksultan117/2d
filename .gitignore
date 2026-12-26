@@ -60,3 +60,6 @@ snaps*/
 # generated files (balga)
 /balga/tex/
 /balga/test/
+
+# voice track in raw form (balga)
+*.f32
