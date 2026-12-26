@@ -18,6 +18,7 @@ def words(ws,size,maxw=.88):
 ACC=dict(damir=YE,ake=RE,apke=VI); BIG={'БІР!':150,'ЕКІ!':150,'ҮШ!':170,'БІР...':140,'ЕКІ...':140,'КЕТ.':150}
 CD=[]
 for a,b,ws,who in captions():
+    if 74.6<a<75 or 78.8<a<79.6: continue   # these words are written on the page itself
     t0=ws[0][0]; z=BIG.get(t0,86) if len(ws)==1 else 86; CD.append((a,b,words([(w,ACC[who] if c else WH) for w,c,_ in ws],z),[q for _,_,q in ws],z>90 or who=='ake'))
 q_=lambda n,u:S0[n]+u
 FL=[(q_('gift',.80),.35,(255,240,190)),(q_('star',.40),.30,(255,236,190)),(q_('split',1.02),.60,(255,246,220)),(q_('fall',.50),.45,(255,226,190)),(q_('step',1.72),.22,(190,240,255)),(q_('miss1',.86),.28,(255,220,180)),(q_('miss2',.68),.34,(255,220,180)),(q_('miss3',1.18),.40,(200,244,255)),(q_('what',1.86),.42,(255,226,180)),(q_('hit',.32),.85,(255,250,236)),(q_('title',.36),.35,(255,222,180))]
@@ -36,7 +37,7 @@ def frame(D,i):
         if 0<=u<.22: k=k*math.exp(-u*15); a=a*(1-k)+np.array(c,'f4')/255*k
     im=Image.fromarray((a.clip(0,1)*255+.5).astype('u1')); y0=int(H*.735)
     for a_,b_,W_,st,loud in CD:
-        if a_-.03<=t<b_:
+        if a_-.03<=t<b_-.03:
             for k,((c,x),w) in enumerate(zip(W_,st)):
                 u=t-w+.03
                 if u<0: continue
