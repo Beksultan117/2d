@@ -5,6 +5,7 @@
 | | Видео | Ұзақтығы | Немен жасалған |
 |---|---|---|---|
 | <img src="snow/preview.jpg" width="110"> | [`snow`](snow): Never Bring a Snowman Inside (ағылшынша) | 27 с | Blender (Cycles) |
+| <img src="balga/preview.jpg" width="110"> | [`balga`](balga): Балғашы (қазақша), әзірге алдын ала суреттері ғана | жасалып жатыр | Blender (Cycles) |
 | <img src="kassa/preview.jpg" width="110"> | [`kassa`](kassa): Шетелдік клиент келгенде, касса әзілі | 43 с | Blender (Cycles) |
 | <img src="shop/preview.jpg" width="110"> | [`shop`](shop): Клиент сәлемге жауап бермегенде, дүкен әзілі | 10 с | Blender (Cycles) |
 | <img src="qar/preview.jpg" width="110"> | [`qar`](qar): Қар лақтыру әзілі (орысша және қазақша мәтінмен) | 7 с | Blender (Cycles) |
