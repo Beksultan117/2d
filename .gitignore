@@ -63,3 +63,6 @@ snaps*/
 
 # voice track in raw form (balga)
 *.f32
+/balga/audio/sfx/
+/balga/audio/mix.wav
+/balga/parts/

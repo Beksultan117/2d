@@ -5,7 +5,7 @@
 | | Видео | Ұзақтығы | Немен жасалған |
 |---|---|---|---|
 | <img src="snow/preview.jpg" width="110"> | [`snow`](snow): Never Bring a Snowman Inside (ағылшынша) | 27 с | Blender (Cycles) |
-| <img src="balga/preview.jpg" width="110"> | [`balga`](balga): Балғашы (қазақша), әзірге алдын ала суреттері ғана | жасалып жатыр | Blender (Cycles) |
+| <img src="balga/preview.jpg" width="110"> | [`balga`](balga): Балғашы, қазақша 3D мультфильм | 90 с | Blender (Cycles) |
 | <img src="kassa/preview.jpg" width="110"> | [`kassa`](kassa): Шетелдік клиент келгенде, касса әзілі | 43 с | Blender (Cycles) |
 | <img src="shop/preview.jpg" width="110"> | [`shop`](shop): Клиент сәлемге жауап бермегенде, дүкен әзілі | 10 с | Blender (Cycles) |
 | <img src="qar/preview.jpg" width="110"> | [`qar`](qar): Қар лақтыру әзілі (орысша және қазақша мәтінмен) | 7 с | Blender (Cycles) |
@@ -147,3 +147,18 @@ ffmpeg -y -i bread/out/scene.mp4 -i bread/audio/mix.wav -c:v copy -c:a aac -b:a 
 - Музыка мен дыбыс эффектілері: оларды `get_sounds.py` жүктейді.
 - Sen Yapardın жинағы: бөлек плагин.
 - Дауыс модельдері (`models` папкасы): тек жаңа дауыс жасағанда немесе сөздердің уақытын тапқанда керек. [Kokoro](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2), [Parakeet](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2).
+
+### balga
+
+Алдымен `audio/voice/` ішіне үш дауыс файлы керек: `damir.mp3`, `ake.mp3`, `apke.mp3` (мәтіні `voice/ELEVENLABS.md` ішінде). Эффектілер (CC0) [free-sfx-library](https://github.com/Robj1925/free-sfx-library) жинағынан жүктеледі, музыка жоқ.
+
+```bash
+cd balga
+python3 audio/get_sounds.py                    # эффектілер
+../.venv/bin/python film/face.py               # бет текстуралары
+../.venv/bin/python film/pages.py              # кітап беттері
+../.venv/bin/python audio/vo.py                # дауысты кесу
+../.venv/bin/python audio/mix.py               # дыбысты араластыру
+film/run.sh frames 648 3                       # барлық кадрлар (4 ядрода шамамен 2-3 сағат)
+film/join.sh frames Balgashy_KZ.mp4            # субтитр, түс, дыбыс
+```
