@@ -56,3 +56,7 @@ snaps*/
 
 # generated files (kassa)
 /kassa/test/
+
+# generated files (balga)
+/balga/tex/
+/balga/test/
