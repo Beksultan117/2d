@@ -83,13 +83,18 @@ FR=[(-520,250),(-440,300),(-590,320),(-360,262),(520,250),(440,300),(590,320),(3
 DAM=dict(s=1.5,ex=398,my=420,iris=('#0b5a55','#5ff0c8'),brow='#7a2a10',freckles=FR,plaster=1,blush=.5,line='#1d1418')
 AKE=dict(ey=900,ex=400,iris=('#174a86','#8fe6ff'),brow='#565b66',bw=74,ba=92,by=-52,s=1.42,ew=1.02,iw=.66,tilt=30,lid=40,open=.78,inner=26,my=570,wrinkle=[[(-250,-330),(-90,-370),(90,-370),(250,-330)],[(-200,-420),(-70,-450),(70,-450),(200,-420)],[(-55,-190),(-30,-150),(-34,-110),(-50,-70)],[(55,-190),(30,-150),(34,-110),(50,-70)]],scar=[([(430,-300),(520,330)],'#c8604e',26)],nc='#7a4638')
 APK=dict(ex=395,iris=('#4a1a9a','#d79bff'),brow='#2a2456',lash=1,lid=38,blush=.6,s=1.52,bw=24)
+CUT_=[([(470,90),(250,190)],'#d23a3a',30)]
 ALL={'dam':dict(DAM,mouth='flat',ba=22),'dam_sad':dict(DAM,mouth='flat',ba=-38,by=16,look=(-.3,-.25)),'dam_gasp':dict(DAM,mouth='gasp',ba=-30,by=34,iw=.86,open=1.1),'dam_det':dict(DAM,mouth='frown',ba=62,by=-34,open=.82),
  'ake':dict(AKE,mouth='frown',ms=1.1),'ake_yell':dict(AKE,mouth='yell',my=575,ms=1.0),
  'apk':dict(APK,mouth='smile',ba=18),'apk_w':dict(APK,mouth='open',ba=-44,by=16,ms=.8),
+  'dam_bl':dict(DAM,mouth='flat',ba=22,open=.05),'dam_low':dict(DAM,mouth='frown',ba=-40,by=20,open=.55,look=(0,.75),ms=.7),'dam_cut':dict(DAM,mouth='flat',ba=-22,by=22,iw=.80,open=1.12,scar=CUT_),'dam_cut2':dict(DAM,mouth='frown',ms=.7,ba=-34,by=12,open=.62,look=(0,.7),scar=CUT_),'dam_cutbl':dict(DAM,mouth='frown',ms=.7,ba=-34,by=12,open=.05,scar=CUT_),
+ 'dam_wow':dict(DAM,mouth='open',ms=.7,ba=-12,by=30,open=1.1,scar=CUT_),'dam_calm':dict(DAM,mouth='flat',ba=48,by=-22,open=.86,scar=CUT_),'dam_say':dict(DAM,mouth='open',ms=.75,ba=50,by=-22,open=.86,scar=CUT_),'dam_roar':dict(DAM,mouth='yell',ms=.85,my=455,ba=78,by=-40,open=.95,iw=.86,scar=CUT_),'dam_grit':dict(DAM,mouth='yell',ms=.62,my=430,ba=70,by=-34,open=.7),
+ 'ake_mid':dict(AKE,mouth='open',my=575,ms=1.35),'ake_cold':dict(AKE,mouth='flat',my=560,ba=60,by=-30,open=.62,ms=1.1),'ake_coldo':dict(AKE,mouth='open',my=570,ba=60,by=-30,open=.62,ms=1.0),
+ 'apk_c':dict(APK,mouth='frown',ms=.55,ba=-44,by=16),'apk_bl':dict(APK,mouth='smile',ba=18,open=.05),'apk_g':dict(APK,mouth='gasp',ba=-46,by=26,ms=.95,iw=.9,open=1.08),'ats_d':dict(iris=('#a04a08','#ffd76a'),brow='#a8487a',ba=52,by=-22,open=.8,mouth='flat',lash=1,blush=.7,s=1.45,look=(.35,-.4)),
  'kol':dict(iris=('#7a0f5a','#ff5fd0'),brow='#15121c',ba=56,by=-32,open=.72,mouth='none',nose=0,s=1.52,ex=395),'ats':dict(iris=('#a04a08','#ffd76a'),brow='#a8487a',ba=30,mouth='smile',lash=1,blush=.7,s=1.4,look=(.35,-.3))}
 if __name__=='__main__':
     os.makedirs(D,exist_ok=True); os.makedirs(os.path.join(D,'..','test'),exist_ok=True)
     for k,q in ALL.items(): face(k,q)
-    im=Image.new('RGB',(5*400,2*400),'#f0b48c')
-    for i,k in enumerate(ALL): f=Image.open(D+'f_'+k+'.png').resize((400,400)); im.paste(f,(i%5*400,i//5*400),f)
+    im=Image.new('RGB',(7*400,4*400),'#f0b48c')
+    for i,k in enumerate(ALL): f=Image.open(D+'f_'+k+'.png').resize((400,400)); im.paste(f,(i%7*400,i//7*400),f)
     im.save(os.path.join(D,'..','test','faces.jpg'))

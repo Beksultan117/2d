@@ -98,8 +98,9 @@ class Blok:
     def pose(s,loc=(0,0,0),rz=0,lean=0,twist=0,side=0,head=(0,0,0),R=(0,0,0,0),L=(0,0,0,0),RL=(0,0,0),LL=(0,0,0),hipz=0,hand=None):
         """arm: swing forward, out, twist, elbow (degrees)   leg: forward, out, knee"""
         s.root.location=loc; s.root.rotation_euler=(0,0,rad(rz)); s.hip.location.z=2.+hipz; s.tor.rotation_euler=(rad(lean),rad(side),rad(twist)); s.neck.rotation_euler=(rad(-head[0]),rad(head[2]),rad(head[1]))
-        for n,m,q in(('R',-1,R),('L',1,L)): a,e,h=s.A[n][:3]; a.rotation_mode='ZYX'; a.rotation_euler=(rad(-q[0]),rad(-m*q[1]),rad(m*q[2])); e.rotation_euler=(rad(-q[3]),0,0)
+        for n,m,q in(('R',-1,R),('L',1,L)): a,e,h=s.A[n][:3]; a.rotation_mode='ZYX'; a.rotation_euler=(rad(-q[0]),rad(-m*q[1]),rad(m*q[2])); e.rotation_mode='XYZ'; e.rotation_euler=(rad(-q[3]),0,0)
         for n,m,q in(('R',-1,RL),('L',1,LL)): l,k,f=s.L[n]; l.rotation_euler=(rad(-q[0]),rad(-m*q[1]),0); k.rotation_euler=(rad(q[2]),0,0); f.rotation_euler=(rad(q[0]-q[2]),0,0)
+CLOTH={}
 def cape(p,w0,w1,L,m,wind=(0,0),z=0,y=.6,seed=0,n=22,k=16,rag=0,amp=.12,gap=.0):
     """hanging cloth from the shoulders, folds + wind (x,y at the hem)"""
     vs=[];uv=[];fs=[]; R=random.Random(seed)
@@ -109,7 +110,7 @@ def cape(p,w0,w1,L,m,wind=(0,0),z=0,y=.6,seed=0,n=22,k=16,rag=0,amp=.12,gap=.0):
         for j in range(k+1): v=j/k*2-1; w=w0+(w1-w0)*u**.8; LL_=L*(1-cut[j]*(j%2)); fo=amp*u**.7*sin(v*7.5+u*2+seed); vs.append((v*w+wind[0]*u**1.6,y+gap*u+fo+wind[1]*u**1.5+.10*(1-v*v)*0-.18*abs(v)**3*(1-u),z-LL_*u+abs(wind[1])*.25*u**2)); uv.append((j/k,u))
     for i in range(n):
         for j in range(k): a=i*(k+1)+j; fs.append((a,a+1,a+k+2,a+k+1))
-    o=obj(pymesh(vs,fs,m,True,uv),p); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=.05; return o
+    o=obj(pymesh(vs,fs,m,True,uv),p); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=.05; CLOTH[o.name]=(np.array(vs,'f4'),np.array(uv,'f4')); return o
 # ---------------------------------------------------------------- people
 GOLD=lambda:mat('#c98a2e',r=.28,metal=1); GOLDL=lambda:mat('#f0c05a',r=.22,metal=1); STEEL=lambda:mat('#9fb0c4',r=.26,metal=1)
 def pl(p,s,m,loc,rot=(0,0,0),r=.05,**k): return rbox(p,s,r,m,loc,rot,**k)
@@ -283,12 +284,13 @@ def bake(e,name='b'):
     me=bpy.data.meshes.new(name); me.from_pydata(vs,[],fs); [me.materials.append(m) for m in ms]; me.polygons.foreach_set('material_index',mi); me.polygons.foreach_set('use_smooth',sm_); l=me.uv_layers.new(name='UVMap'); l.data.foreach_set('uv',[x for q in uv for x in q]); me.update()
     for c in list(e.children_recursive)+[e]: bpy.data.objects.remove(c)
     return me
+PUFFS=[]
 def puff(p,s,c='#ffffff',a=.5,em=.6,rot=0,cam_=None):
     """soft smoke card turned to the camera"""
     k=('puff',c,a,em)
     if k not in MC:
         m=bpy.data.materials.new('p'); m.use_nodes=True; N,L=nodes(m); N.clear(); t=N.new('ShaderNodeTexImage'); t.image=img('smoke.png',True); e=N.new('ShaderNodeEmission'); e.inputs[0].default_value=lin(c); e.inputs[1].default_value=em; tr=N.new('ShaderNodeBsdfTransparent'); mx=N.new('ShaderNodeMixShader'); mu=N.new('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=a; uv_=N.new('ShaderNodeUVMap'); vd=N.new('ShaderNodeVectorMath'); vd.operation='DISTANCE'; vd.inputs[1].default_value=(.5,.5,0); L(uv_.outputs[0],vd.inputs[0]); fr=N.new('ShaderNodeMapRange'); fr.interpolation_type='SMOOTHSTEP'; fr.inputs[1].default_value=.08; fr.inputs[2].default_value=.49; fr.inputs[3].default_value=1; fr.inputs[4].default_value=0; L(vd.outputs['Value'],fr.inputs[0]); fm=N.new('ShaderNodeMath'); fm.operation='MULTIPLY'; L(fr.outputs[0],fm.inputs[0]); fa=N.new('ShaderNodeMath'); fa.operation='ADD'; fa.inputs[1].default_value=.15; L(t.outputs['Color'],fa.inputs[0]); L(fa.outputs[0],fm.inputs[1]); L(fm.outputs[0],mu.inputs[0]); L(mu.outputs[0],mx.inputs[0]); L(tr.outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); o=N.new('ShaderNodeOutputMaterial'); L(mx.outputs[0],o.inputs[0]); m.cycles.emission_sampling='NONE'; MC[k]=m
-    o=obj(pymesh([(-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)],[(0,1,2,3)],MC[k],False,[(0,0),(1,0),(1,1),(0,1)]),None,p,scl=s); o.rotation_mode='QUATERNION'; o.rotation_quaternion=(cam.location-V(p)).to_track_quat('Z','Y')@Quaternion((0,0,1),rot); o.visible_shadow=False; return o
+    o=obj(pymesh([(-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)],[(0,1,2,3)],MC[k],False,[(0,0),(1,0),(1,1),(0,1)]),None,p,scl=s); o.rotation_mode='QUATERNION'; o.rotation_quaternion=(cam.location-V(p)).to_track_quat('Z','Y')@Quaternion((0,0,1),rot); o.visible_shadow=False; PUFFS.append((o,rot)); return o
 def beam(a,b,r0,r1,c,k=.25):
     """light shaft: soft-edged cone, additive"""
     key=('beam',c,k)

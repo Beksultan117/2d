@@ -3,7 +3,7 @@ R_=random.Random
 def star(e,rot=0): pass
 # ------------------------------------------------ the hall of stars
 def hall(crowd=True,weapons=300,seed=3,hole=None,ring=(3.2,6.6)):
-    R=R_(seed); sky(['#120a2e','#1c1050','#0d1a4a','#070a22'],1.0,[('#7a2fd0',1.6,.50,.80),('#1590b8',2.1,.54,.84),('#e05aa8',2.6,.60,.90)],1.05,-.2,.9)
+    R=R_(seed); O=dict(crowd=[],rings=[empty(None,(0,2.0,0)) for _ in range(3)],orb=[],pil=[]); sky(['#120a2e','#1c1050','#0d1a4a','#070a22'],1.0,[('#7a2fd0',1.6,.50,.80),('#1590b8',2.1,.54,.84),('#e05aa8',2.6,.60,.90)],1.05,-.2,.9)
     fl=rough('#171533','#262052',1.2,.13,.0,.0); mar=rough('#cfd0ee','#eceaff',1.6,.35,.0,.1); g=GOLD(); cy=glow('#4fe0ff',4); li=glow('#ffd98a',4)
     cyl(None,9.5,9.5,.4,fl,(0,2,-.2),seg=72); cyl(None,9.9,9.9,.3,g,(0,2,-.32),seg=72)
     for r,m,w in((1.35,cy,.018),(1.55,g,.03),(3.0,g,.03),(3.12,cy,.012),(5.2,g,.035),(5.4,cy,.014)): torus(None,r,w,m,(0,0,.004),scl=(1,1,.4),n=110,k=6)
@@ -20,11 +20,11 @@ def hall(crowd=True,weapons=300,seed=3,hole=None,ring=(3.2,6.6)):
         for z,c in((5.6,'#4a1f8f'),): rbox(None,(.95,.05,3.4),.02,rough(c,'#5e2db0',4,.8),(x*.93,2+(y-2)*.93,z),(0,0,a+pi/2)); obj(pymesh([(-.475,0,0),(.475,0,0),(0,0,-.6)],[(0,1,2)],rough(c,'#5e2db0',4,.8),False),None,(x*.93,2+(y-2)*.93,3.9),(0,0,a+pi/2)); torus(None,.27,.035,g,(x*.92,2+(y-2)*.92,5.7),(pi/2,0,a+pi/2)); ico(None,.14,li,1,(x*.92,2+(y-2)*.92,5.7),scl=(1,1,1.6))
     torus(None,8.4,.22,g,(0,2,8.9),n=90)
     # great astrolabe with a small sun
-    A=empty(None,(0,13,6.2)); ico(A,1.05,glow('#fff0c0',7),3); 
+    A=empty(None,(0,13,6.2)); O['A']=A; O['sun']=ico(A,1.05,glow('#fff0c0',7),3); 
     for r,w,rx,ry in((2.0,.10,1.2,.3),(2.9,.13,1.45,-.5),(3.9,.16,1.62,.35),(5.0,.10,1.35,.1)):
-        t=torus(A,r,w,g,(0,0,0),(rx,ry,0),n=80); 
+        t=torus(A,r,w,g,(0,0,0),(rx,ry,0),n=80); O['orb'].append(t); 
         for i in range(8): a=i/8*2*pi; ico(t,.17,li if i%2 else cy,1,(r*cos(a),r*sin(a),0))
-    puff((0,14,6.2),9,'#ffb765',.55,1.0)
+    O['halo']=puff((0,14,6.2),9,'#ffb765',.55,1.0)
     if crowd:
         cols=[('#5b2a86','#2a1d5c'),('#1b5e7a','#173a5c'),('#a8742a','#5a3a1c'),('#8a2f5a','#43203c'),('#cfcfe4','#5a5a84')]; skins=['#f0b48c','#c98a66','#8a5a40','#f6c6a4']; hs=[('#2a1a18','#6a4a3a','#120a0a'),('#d8b05a','#fff0b0','#8a6a2a'),('#5a2a1a','#a86a40','#2a100a'),('#c9d4e6','#ffffff','#7a86a0')]; ms=[]
         for i in range(8):
@@ -33,17 +33,17 @@ def hall(crowd=True,weapons=300,seed=3,hole=None,ring=(3.2,6.6)):
         for sd in(-1,1):
             for row in range(3):
                 rbox(None,(1.0,11,.42*(row+1)),.03,rough('#2a2456','#3a3270',2,.4),(sd*(4.7+row*.95),3.6,.21*(row+1))); rbox(None,(.05,11,.05),.01,g,(sd*(4.22+row*.95),3.6,.42*(row+1)))
-                for i in range(12): obj(R.choice(ms),None,(sd*(4.75+row*.95),-1.2+i*.88+R.uniform(-.1,.1),.42*(row+1)),(0,0,sd*pi/2*-1+ (0 if sd<0 else 0)+R.uniform(-.3,.3)),ST*R.uniform(.95,1.05))
+                for i in range(12): O['crowd'].append(obj(R.choice(ms),None,(sd*(4.75+row*.95),-1.2+i*.88+R.uniform(-.1,.1),.42*(row+1)),(0,0,sd*pi/2*-1+ (0 if sd<0 else 0)+R.uniform(-.3,.3)),ST*R.uniform(.95,1.05)))
     # a thousand weapons circling above
     K=[('sword',3.4),('saber',3.2),('spear',3.2),('axe',3.0),('dagger',3.0),('bow',1),('shield',1),('scythe',3.0),('staff',3.0),('sword',4.4)]; M=[bake(blade(None,L,kind=k,m=[STEEL(),mat('#d6b36a',r=.25,metal=1),mat('#8fb8ff',r=.15,metal=.6,em=.25,emc='#4f8bff'),mat('#b46bff',r=.2,metal=.5,em=.3,emc='#a040ff')][i%4],g=[GOLD(),STEEL()][i%2])) for i,(k,L) in enumerate(K*2)]
     for i in range(weapons):
         q=i%3; a=i/weapons*2*pi*7+R.uniform(-.12,.12); r=[3.6,5.3,7.0][q]+R.uniform(-.45,.45); z=[4.7,6.4,8.4][q]+R.uniform(-.7,.7)+[.5,-.7,.6][q]*sin(a+q)
         p=V((r*cos(a),2.0+r*sin(a),z))
         if hole and (p-V(hole[0])).length<hole[1]: continue
-        t=V((R.uniform(-.38,.38),R.uniform(-.3,.3),-1)); o=obj(R.choice(M),None,p,scl=ST*R.uniform(.95,1.45)); o.rotation_mode='QUATERNION'; o.rotation_quaternion=t.to_track_quat('Z','Y')@Quaternion((0,0,1),R.uniform(-.7,.7))
+        t=V((R.uniform(-.38,.38),R.uniform(-.3,.3),-1)); o=obj(R.choice(M),O['rings'][q],p-V((0,2.0,0)),scl=ST*R.uniform(.95,1.45)); o.rotation_mode='QUATERNION'; o.rotation_quaternion=t.to_track_quat('Z','Y')@Quaternion((0,0,1),R.uniform(-.7,.7))
     for q,(r,z,c) in enumerate(((3.6,4.7,'#8a6bff'),(5.3,6.4,'#4fc8ff'),(7.0,8.4,'#ff9ad8'))): torus(None,r,.012,glow(c,2.2),(0,2.0,z),([.5,-.7,.6][q]/r,0,0),n=120,k=5)
     B=Bits(170,glow('#ffe6a8',6),1); B.set([(R.uniform(-5,5),R.uniform(-3,9),R.uniform(.2,7)) for _ in range(170)],[R.uniform(.006,.02) for _ in range(170)])
-    light('AREA',(0,9,8),1500,'#ffc27a',3.5,(0,0,1)); light('AREA',(-6,-2,7),700,'#8f7bff',3,(0,1,1)); light('AREA',(6,0,6),520,'#46c8ff',3,(0,1,1)); light('AREA',(0,2,11),900,'#c0b0ff',6,(0,2,0))
+    light('AREA',(0,9,8),1500,'#ffc27a',3.5,(0,0,1)); light('AREA',(-6,-2,7),700,'#8f7bff',3,(0,1,1)); light('AREA',(6,0,6),520,'#46c8ff',3,(0,1,1)); light('AREA',(0,2,11),900,'#c0b0ff',6,(0,2,0)); return O
 def rubble(c,n,r0,r1,m,seed=0,s=(.05,.24)):
     R=R_(seed)
     for i in range(n): a=R.uniform(0,6.283); r=R.uniform(r0,r1); k=R.uniform(*s)*(1.25-.5*(r-r0)/(r1-r0)); rbox(None,(k*R.uniform(.8,1.7),k*R.uniform(.7,1.3),k*R.uniform(.45,.9)),k*.08,m,(c[0]+r*cos(a),c[1]+r*sin(a),k*.25),(R.uniform(-.6,.6),R.uniform(-.6,.6),R.uniform(0,6)),seg=1)
@@ -81,9 +81,8 @@ def ground(m,fn,x0,x1,y0,y1,nx,ny):
 def bolt(a,b,m,w,seed,amp=.08,n=14,fork=3):
     R=R_(seed); a,b=V(a),V(b); L=(b-a).length; P=[a.lerp(b,i/n)+(V((R.uniform(-1,1),R.uniform(-1,1),R.uniform(-1,1)))*L*amp if 0<i<n else V((0,0,0))) for i in range(n+1)]; tube(None,P,w,m,res=1,bev=1)
     for k in range(fork): i=R.randrange(3,n-2); bolt(P[i],P[i]+(b-a)*.28+V((R.uniform(-1,1),R.uniform(-1,1),R.uniform(-.6,.6)))*L*.25,m,w*.5,seed*7+k,amp,7,0)
-def sE(t=0):
-    "sister and the split mountain"
-    camera((-.55,-4.3,.62),(.02,0,1.75),23,5,foc=(0,0,1.3)); sky(['#ffc9a8','#ff9ec0','#6fb4ff','#2a6fe0','#1746b8'],0,None,1.0,-.03,.75); R=R_(2)
+def mount():
+    O=dict(half={}); sky(['#ffc9a8','#ff9ec0','#6fb4ff','#2a6fe0','#1746b8'],0,None,1.0,-.03,.75); R=R_(2)
     rk=rough('#6a5a9a','#8a7ac0',.35,.85,0,.3,'#5a4a8a'); sn=rough('#ffffff','#dfe6ff',.4,.7,0,.2); gr=rough('#3f9a4a','#7cc85a',2.2,.9,0,.3); st=rough('#5a5570','#7d7896',2,.8,0,.4)
     # the mountain in two halves with light in the cut
     for sd in(-1,1):
@@ -93,12 +92,12 @@ def sE(t=0):
             for i in range(n+1): u=i/n; x=sd*(.9+1.3*v+u*w); q=V((x*.16,v*4.5,sd*3)); d=(mnoise.fractal(q,1,2,5)*3.2*(1-v*.5)*min(1,u*5)); vs.append((x+d*.35*sd,46+d*1.4+u*u*4-(1-u)*1.8,z+d*.5*(1-v)))
         for j in range(k):
             for i in range(n): a=j*(n+1)+i; fs.append((a,a+1,a+n+2,a+n+1))
-        me=pymesh(vs,fs,rk,False); me.materials.append(sn)
-        for p in me.polygons: p.material_index=1 if p.center.z>16+2.2*sin(p.center.x*.9)+1.5*sin(p.center.x*2.3) else 0
-        obj(me)
-    obj(pymesh([(-1.3,47.5,-3),(1.3,47.5,-3),(2.4,47.5,27),(-2.4,47.5,27)],[(0,1,2,3)],glow('#fff2a8',5),False)); beam((0,45,-2),(0,45,60),1.2,2.6,'#ffe98a',1.1)
-    for i in range(26): sd=R.choice((-1,1)); z=R.uniform(8,31); k=R.uniform(.25,.95); ico(None,k,rk,1,(sd*R.uniform(1.5,3.5+z*.14),R.uniform(39,43),z),amp=.3*k,freq=1.2/k,seed=i)
-    bo=glow('#fff6c0',12); bolt((.2,42,34),(0,43,-1),bo,.16,4,.045,18,5); bolt((-5,40,34),(-3.4,41,12),bo,.08,9,.06,12,2); bolt((6,40,35),(4.6,41,14),bo,.08,12,.06,12,2)
+        me=pymesh([(a,b-46,c+3) for a,b,c in vs],fs,rk,False); me.materials.append(sn)
+        for p in me.polygons: p.material_index=1 if p.center.z>19+2.2*sin(p.center.x*.9)+1.5*sin(p.center.x*2.3) else 0
+        O['half'][sd]=empty(None,(0,46,-3)); obj(me,O['half'][sd])
+    O['cut']=obj(pymesh([(-1.3,47.5,-3),(1.3,47.5,-3),(2.4,47.5,27),(-2.4,47.5,27)],[(0,1,2,3)],glow('#fff2a8',5),False)); O['beam']=beam((0,45,-2),(0,45,60),1.2,2.6,'#ffe98a',1.1); O['rocks']=[]
+    for i in range(26): sd=R.choice((-1,1)); z=R.uniform(8,31); k=R.uniform(.25,.95); O['rocks'].append((ico(None,k,rk,1,(sd*R.uniform(1.5,3.5+z*.14),R.uniform(39,43),z),amp=.3*k,freq=1.2/k,seed=i),sd))
+    bo=glow('#fff6c0',12); n0=len(bpy.data.objects); old=set(bpy.data.objects); bolt((.2,42,34),(0,43,-1),bo,.16,4,.045,18,5); bolt((-5,40,34),(-3.4,41,12),bo,.08,9,.06,12,2); bolt((6,40,35),(4.6,41,14),bo,.08,12,.06,12,2); O['bolts']=[o for o in bpy.data.objects if o not in old]
     cl_=mat('#ffe6ea',r=.95,em=.12,emc='#ff9ab0')
     for i,(x,y,z,s) in enumerate(((-17,38,1,4.0),(17,37,.6,4.0),(-9,34,-3.0,3.2),(9,33,-3.2,3.4),(0,31,-4,3.4),(-17,50,19,3.2),(17,52,23,3.6),(-10,55,27,2.4))): cloud((x,y,z),s,i+1,cl_)
     ground(rough('#2f7a5a','#58a868',.3,.9),lambda x,y:-4.2+1.6*mnoise.noise(V((x*.12,y*.12,3))),-40,40,4,45,60,36)
@@ -111,12 +110,15 @@ def sE(t=0):
         h=R.uniform(.05,.17); a=R.uniform(0,3.14); b=len(gv); gv+=[(x-.010*cos(a),y-.010*sin(a),0),(x+.010*cos(a),y+.010*sin(a),0),(x+.35*h,y+.1*h,h)]; gf.append((b,b+1,b+2))
     obj(pymesh(gv,gf,gm,False)); 
     for i in range(34): x,y=R.uniform(-2.2,2.2),R.uniform(-2.6,1.6); ico(None,.026,glow(R.choice(['#ffd34a','#ff7ab8','#ffffff']),1.2),1,(x,y,.13),scl=(1,1,.6)); cyl(None,.004,.004,.13,gm,(x,y,.065),seg=5,bev=0)
+    s=light('SUN',(0,0,5),3.4,'#fff0d8',.03,(0,0,0)); s.rotation_euler=(rad(48),0,rad(-34)); O['bo']=bo; return O
+def sE(t=0):
+    "sister and the split mountain"
+    camera((-.55,-4.3,.62),(.02,0,1.75),23,5,foc=(0,0,1.3)); R=R_(2); O=mount(); bo=O['bo']
     P=apke('apk',(-.9,.9)); P.pose((.42,0,.0),-20,lean=-3,head=(5,10,0),R=(150,26,0,10),L=(-14,24,0,40),RL=(-8,8,4),LL=(16,8,16),hipz=-.03); bpy.context.view_layer.update(); h=P.A['R'][2].matrix_world@V((0,-.1,-.35)); S=blade(None,3.8,kind='spear',m=mat('#fff3b0',r=.15,metal=.4,em=1.6,emc='#ffd23a'),g=GOLDL()); put(S,h,(-.32,-.05,1),0,ST*1.12); tip=h+V((-.32,-.05,1)).normalized()*1.25
     for i in range(4): d=V((R.uniform(-.5,.5),R.uniform(-.3,.3),R.uniform(-.5,.9))); bolt(tip-V((0,0,.25)),tip+d*.8,bo,.006,20+i,.13,8,1)
-    light('POINT',tuple(tip+V((-.1,-.3,0))),28,'#ffe27a',.15); s=light('SUN',(0,0,5),3.4,'#fff0d8',.03,(0,0,0)); s.rotation_euler=(rad(48),0,rad(-34)); light('AREA',(-2.5,-2.8,2),70,'#ffc0d0',1.5,(0,0,1.2))
-def sF(t=0):
-    "exile: the monster comes, one, two"
-    camera((-.45,-4.3,.62),(.10,.9,1.45),22,3.6,foc=(-.6,0,1.2)); sky(['#0a2440','#0c1c4a','#0a0f2c','#050716'],.8,[('#1a6a90',1.4,.52,.85),('#6a2a9a',2,.58,.88)],.9,-.05,.7); R=R_(6); bk=rough('#1a1c34','#2c3054',1.4,.9,0,.6); gd=rough('#16283a','#1f4048',1.3,.95,0,.4)
+    light('POINT',tuple(tip+V((-.1,-.3,0))),28,'#ffe27a',.15); light('AREA',(-2.5,-2.8,2),70,'#ffc0d0',1.5,(0,0,1.2))
+def forest(near=True):
+    bk=0; sky(['#0a2440','#0c1c4a','#0a0f2c','#050716'],.8,[('#1a6a90',1.4,.52,.85),('#6a2a9a',2,.58,.88)],.9,-.05,.7); R=R_(6); bk=rough('#1a1c34','#2c3054',1.4,.9,0,.6); gd=rough('#16283a','#1f4048',1.3,.95,0,.4)
     ground(gd,lambda x,y:.16*mnoise.noise(V((x*.6,y*.6,1)))+.05*mnoise.noise(V((x*2.3,y*2.3,1)))+max(0,abs(x)-3)*.12-.03,-14,14,-4,30,90,100)
     for i in range(46):
         x=R.choice((-1,1))*R.uniform(2.1,10); y=R.uniform(1.0,24)
@@ -135,23 +137,28 @@ def sF(t=0):
     for i in range(16): y=R.uniform(3,20); puff((R.uniform(-6,6),y,R.uniform(.1,1.5)),R.uniform(1.8,3.6),R.choice(['#2a8ab8','#3a5ac0','#6a3ab0']),.30,.75,R.uniform(0,6))
     B=Bits(120,glow('#a8fff0',7),1); B.set([(R.uniform(-4,4),R.uniform(-2,9),R.uniform(.1,4)) for _ in range(120)],[R.uniform(.007,.02) for _ in range(120)])
     beam((2.5,12,14),(.9,6,0),.6,2.6,'#8fd8ff',.16); beam((-3,14,14),(-1.5,8,0),.5,2.0,'#8f9aff',.12)
-    # stone golem
-    G=empty(None,(1.35,4.0,-.05),(0,0,rad(18)),.70); rs=rough('#2c2f4c','#454a70',1.1,.85,0,.6,'#22243c'); ey=glow('#ff3a5a',14); mo=rough('#1f6a5a','#35a088',3,.95,0,.6)
-    def rk(p,s,r=(0,0,0),m=rs): o=ico(G,1,m,2,p,scl=s,amp=.16,freq=1.5,seed=p[0]*3+p[2]); o.rotation_euler=r; [setattr(q,'use_smooth',False) for q in o.data.polygons]; return o
-    rk((0,0,2.6),(1.25,.85,1.15)); rk((0,.05,1.35),(.85,.7,.7)); rk((-.62,0,.6),(.48,.55,.75)); rk((.62,0,.6),(.48,.55,.75)); rk((-1.55,-.1,3.1),(.75,.7,.62)); rk((1.55,-.1,3.1),(.75,.7,.62)); rk((-1.95,-.45,2.0),(.42,.42,.8)); rk((1.95,-.45,2.0),(.42,.42,.8)); rk((-2.0,-.8,.95),(.62,.62,.62)); rk((2.0,-.8,.95),(.62,.62,.62)); rk((0,-.55,3.65),(.62,.55,.55))
-    for m in(-1,1): e=ico(G,.14,ey,2,(m*.24,-1.08,3.70),scl=(1.25,.4,.55)); e.rotation_euler=(0,m*.35,0); tube(G,[(m*.4,-.5,4.0),(m*.95,-.5,4.4),(m*1.0,-.55,5.1)],.16,bk,[1,.7,.05]); tube(G,[(m*.8,-.5,4.3),(m*1.35,-.5,4.55)],.09,bk,[1,.1])
-    tube(G,[(-.3,-1.06,3.35),(-.12,-1.12,3.42),(.12,-1.12,3.42),(.3,-1.06,3.35)],.03,ey)
-    for i in range(7): a=i/7*6.28; tube(G,[(cos(a)*.15,-.86,2.75+sin(a)*.15),(cos(a+.3)*.42,-.90,2.75+sin(a+.3)*.42),(cos(a)*.72,-.80,2.75+sin(a)*.7)],.028,ey,[1.2,.8,.2])
-    for p in((-1.5,-.1,3.62),(1.5,0,3.62),(-.5,.1,3.7)): rk(p,(.55,.5,.16),m=mo)
-    for i in range(5): puff((1.35+R.uniform(-1.2,1.2),3.2,R.uniform(0,.3)),.9,'#6a80c0',.28,.5,i)
+    light('AREA',(0,-3.2,4),60,'#4a9ac0',2,(0,0,0))
+def golem(loc=(1.35,4.0,-.05),rz=18,sc_=.70):
+    """stone giant: body, head, arms and legs on their own joints ; .rocks = every stone"""
+    G=empty(None,loc,(0,0,rad(rz)),sc_); rs=rough('#2c2f4c','#454a70',1.1,.85,0,.6,'#22243c'); ey=glow('#ff3a5a',14); mo=rough('#1f6a5a','#35a088',3,.95,0,.6); bk=rough('#1a1c34','#2c3054',1.4,.9,0,.6); G_=dict(root=G,rocks=[]); B=empty(G,(0,0,1.35)); G_['body']=B; Hd=empty(B,(0,-.1,2.0)); G_['head']=Hd
+    def rk(P,o0,p,s,r=(0,0,0),m=rs): o=ico(P,1,m,2,V(p)-V(o0),scl=s,amp=.16,freq=1.5,seed=p[0]*3+p[2]); o.rotation_euler=r; [setattr(q,'use_smooth',False) for q in o.data.polygons]; G_['rocks'].append(o); return o
+    b=(0,0,1.35); h=(0,-.1,3.35); rk(B,b,(0,0,2.6),(1.25,.85,1.15)); rk(B,b,(0,.05,1.35),(.85,.7,.7)); rk(Hd,h,(0,-.55,3.65),(.62,.55,.55))
+    for m,n in((-1,'R'),(1,'L')):
+        L=empty(G,(m*.62,0,1.15)); G_['l'+n]=L; rk(L,(m*.62,0,1.15),(m*.62,0,.6),(.48,.55,.75)); A=empty(B,V((m*1.55,-.1,3.1))-V(b)); G_['a'+n]=A; a0=(m*1.55,-.1,3.1); rk(A,a0,a0,(.75,.7,.62)); rk(A,a0,(m*1.95,-.45,2.0),(.42,.42,.8)); rk(A,a0,(m*2.0,-.8,.95),(.62,.62,.62)); rk(A,a0,(m*1.5,-.05,3.62),(.55,.5,.16),m=mo)
+        e=ico(Hd,.14,ey,2,V((m*.24,-1.08,3.70))-V(h),scl=(1.25,.4,.55)); e.rotation_euler=(0,m*.35,0); T=lambda *P:[V(q)-V(h) for q in P]; tube(Hd,T((m*.4,-.5,4.0),(m*.95,-.5,4.4),(m*1.0,-.55,5.1)),.16,bk,[1,.7,.05]); tube(Hd,T((m*.8,-.5,4.3),(m*1.35,-.5,4.55)),.09,bk,[1,.1])
+    tube(Hd,T((-.3,-1.06,3.35),(-.12,-1.12,3.42),(.12,-1.12,3.42),(.3,-1.06,3.35)),.03,ey)
+    for i in range(7): a=i/7*6.28; tube(B,[V(q)-V(b) for q in((cos(a)*.15,-.86,2.75+sin(a)*.15),(cos(a+.3)*.42,-.90,2.75+sin(a+.3)*.42),(cos(a)*.72,-.80,2.75+sin(a)*.7))],.028,ey,[1.2,.8,.2])
+    return G_
+def sF(t=0):
+    "exile: the monster comes, one, two"
+    camera((-.45,-4.3,.62),(.10,.9,1.45),22,3.6,foc=(-.6,0,1.2)); forest(); golem()
     light('POINT',(1.3,2.8,2.2),110,'#ff4a5a',.3)
-    light('AREA',(2.6,1.6,4.2),260,'#6fb8ff',1.4,(1.3,4,2)); light('AREA',(0,-3.2,4),60,'#4a9ac0',2,(0,0,0))
+    light('AREA',(2.6,1.6,4.2),260,'#6fb8ff',1.4,(1.3,4,2))
     P=damir('dam_det',True); P.pose((-.72,0,.02),150,lean=6,twist=-18,head=(4,-18,0),RL=(26,8,28),LL=(-20,10,14),hipz=-.14)
     Hh=hammer(crack=7); a=V((-.62,.10,1.30)); d=V((-.30,-.35,.98)).normalized(); put(Hh,a-d*.42,d,.9,ST*.98); reach(P,'R',a-d*.02,(-.6,.4,-.8)); reach(P,'L',a+d*.36,(.9,.2,-.6))
     light('AREA',(-2.6,-1.8,2.6),120,'#7fd0ff',1.0,(-.7,0,1.2)); light('AREA',(1.0,1.4,2.8),190,'#4fe8ff',.8,(-.7,0,1.1)); light('POINT',tuple(a+d*1.6+V((-.1,-.3,-.35))),22,'#ff8a2a',.2)
-def sG(t=0):
-    "shadow in the neon city"
-    camera((.42,-3.5,.36),(.05,.2,1.12),22,2.8,foc=(0,0,1.0),roll=-.05); sky(['#3a1450','#1c1048','#0c0c2c','#05060f'],.3,[('#a02a8a',1.5,.50,.85)],.8,-.05,.6); R=R_(4)
+def city():
+    sky(['#3a1450','#1c1048','#0c0c2c','#05060f'],.3,[('#a02a8a',1.5,.50,.85)],.8,-.05,.6); R=R_(4)
     rd=rough('#0e0f1c','#1a1b30',1.6,.10,0,.05); rbox(None,(9,70,.2),.01,rd,(0,28,-.1)); w1=rough('#1c1d3a','#2a2a50',.7,.6); NE=['#ff2fb0','#2ff0ff','#ffb02f','#8a5bff','#3fff9a','#ff4a4a']; F=os.path.join(HERE,'..','fonts','Montserrat-Black.ttf'); W=['ТҮН','КӨЛЕҢКЕ','ШАЙ','ОЙЫН','ДҮКЕН','КИНО','НАН','24/7','ҚАЛА','ӘУЕН','КАФЕ']
     for sd in(-1,1):
         y=-2.5
@@ -168,6 +175,10 @@ def sG(t=0):
     for i in range(5): tube(None,[(-3.6,4+i*5,6.5+i*.4),(0,4+i*5,5.7+i*.4),(3.6,4+i*5,6.3+i*.4)],.02,mat('#0a0a14')); [ico(None,.13,glow(R.choice(NE),6),2,(x,4+i*5,6.3+i*.4-.75*(1-(x/3.6)**2)-.1)) for x in(-2.7,-1.8,-.9,0,.9,1.8,2.7)]
     ball(None,6,glow('#ffd0ee',1.6),(3.5,66,24),seg=40); puff((3.5,65,24),13,'#ff7ad0',.30,.9)
     for i in range(10): puff((R.uniform(-3,3),6+i*3.5,R.uniform(.2,2.2)),3.2,R.choice(['#a02a8a','#2a5ab0','#5a2ab0']),.18,.6,R.uniform(0,6))
+    return R
+def sG(t=0):
+    "shadow in the neon city"
+    camera((.42,-3.5,.36),(.05,.2,1.12),22,2.8,foc=(0,0,1.0),roll=-.05); R=city()
     P=kol(); P.pose((-.05,0,0),14,lean=26,head=(24,4,0),R=(-46,16,0,46),L=(62,14,0,70),RL=(58,4,62),LL=(-38,4,34),hipz=-.24); bpy.context.view_layer.update(); mb_=mat('#dff8ff',r=.1,metal=.6,em=1.5,emc='#2ff0ff')
     for n,c in(('R','#2ff0ff'),('L','#2ff0ff')): h=P.A[n][2].matrix_world; p=h@V((0,-.1,-.4)); S=blade(None,3.6,.17,m=mb_,g=mat('#101018',r=.3),kind='saber'); put(S,p,(h.to_3x3()@V((0,-1,.25 if n=='R' else -.1))),0,ST*.95)
     # afterimages of light behind the runner
